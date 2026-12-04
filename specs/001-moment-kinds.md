@@ -73,11 +73,11 @@ None. Moments are still stored only on the phone.
 - [x] Given I edit a moment and pick Book, when I tap Save, then the moment shows the book icon and "Book · <date>", with its text and photos unchanged.
 - [x] Given I edit a moment that has a kind and unselect it, when I tap Save, then the moment has no kind.
 - [x] Given a moment with a kind, when I open one of its photos, then the viewer caption shows "Kind · <date>".
-- [x] Given a moment with a long text, when I open one of its photos, then the photo has the same height as with a one-line caption, and the page scrolls to the rest of the text. Verified: moment-viewer tests, for iPhone SE and large screen heights.
+- [x] Given a moment with a long text, when I open one of its photos, then the photo has the same height as with a one-line caption, and the page scrolls to the rest of the text. Verified: moment-viewer tests, for iPhone SE and large screen heights; manual check on an iPhone SE and a large simulator, with portrait and landscape photos, on 2026-12-04.
 - [x] Given a long moment in the card, then the text field stops growing at about five lines and the text scrolls inside it.
 - [x] Given the keyboard is open, when I tap the card's empty space or the header, drag the timeline, or tap Done on the iOS bar, then the keyboard closes; tapping a chip leaves it open. The same holds while editing.
-- [x] Given text with spaces or blank lines at either end, or 3 or more line breaks in a row, when I keep or save it, then it's stored trimmed, with at most one blank line between paragraphs; text of only whitespace isn't kept. Verified: moment-text and moments-screen tests.
-- [x] Given I typed a long moment, or a word iOS is about to autocorrect, when I tap Keep, Save or Cancel, then the field is empty at its empty height and stays empty. Verified: moments-screen tests; the autocorrect case was not reproduced on the simulator.
+- [x] Given text with spaces or blank lines at either end, or 3 or more line breaks in a row, when I keep or save it, then it's stored trimmed, with at most one blank line between paragraphs; text of only whitespace isn't kept. Verified: moment-text and moments-screen tests; manual check on a simulator on 2026-12-04.
+- [x] Given I typed a long moment, or a word iOS is about to autocorrect, when I tap Keep, Save or Cancel, then the field is empty at its empty height and stays empty. Verified: moments-screen tests; manual check on a simulator on 2026-12-04, where the autocorrect case was never reproduced, so it's confirmed only once 1.1.1 runs on an iPhone.
 - [x] Given the on-screen keyboard is open on a small and a regular iPhone, with and without draft photos, then the card, the line being typed and Keep (or Save) stay visible above it, with no gap below the card.
 - [x] Unit tests cover the kinds helpers and the context's add and update behavior with and without a kind.
 - [x] A component test covers chip select, unselect and switch.
