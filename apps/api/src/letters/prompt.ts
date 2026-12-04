@@ -12,7 +12,15 @@ import {
 
 export const MAX_LETTER_MOMENTS = 150;
 const MAX_MOMENT_CHARS = 1000;
-const MIN_WORDS = 80;
+// The same letter has fewer words in Korean, whose particles and endings
+// attach to the word and which leaves out "you", and in Chinese, whose
+// characters the counter merges (spec 007). The maximum stays for all: it
+// only catches a runaway letter.
+const MIN_WORDS: Partial<Record<LetterLanguage["script"], number>> = {
+  Hangul: 50,
+  Han: 65,
+};
+const DEFAULT_MIN_WORDS = 80;
 const MAX_WORDS = 350;
 
 // All the model learns about a moment
@@ -218,7 +226,9 @@ export function checkLetter(
   ).trim();
   if (!body) return { ok: false, reason: "empty" };
   const words = countWords(body);
-  if (words < MIN_WORDS) return { ok: false, reason: "too_short" };
+  const minWords =
+    (language && MIN_WORDS[language.script]) ?? DEFAULT_MIN_WORDS;
+  if (words < minWords) return { ok: false, reason: "too_short" };
   if (words > MAX_WORDS) return { ok: false, reason: "too_long" };
   if (/<\/?moments?\b/.test(body)) return { ok: false, reason: "delimiter" };
   if (language && scriptOf(body) !== language.script) {

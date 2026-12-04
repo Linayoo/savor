@@ -114,5 +114,5 @@ console.log(`\n${text.trim()}\n`);
 console.log(
   check.ok
     ? `ok: ${countWords(text)} words, ${check.inputTokens} tokens in, ${check.outputTokens} out (${modelId})`
-    : `refused by the checks: ${check.reason} (${modelId})`,
+    : `refused by the checks: ${check.reason}, ${countWords(text)} words (${modelId})`,
 );

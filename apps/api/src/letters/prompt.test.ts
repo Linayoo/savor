@@ -329,6 +329,33 @@ describe("checkLetter", () => {
     expect(checkLetter(response(words(350)), latin).ok).toBe(true);
   });
 
+  // The same letter has about 0.6 times the words in Korean and 0.8 in
+  // Chinese; Japanese has slightly more than English
+  it.each([
+    ["Korean", { script: "Hangul", name: "Korean" }, "첫눈이", 50],
+    ["Chinese", { script: "Han", name: "Chinese" }, "初雪", 65],
+    ["Japanese", { script: "Kana", name: "Japanese" }, "ゆき", 80],
+    ["a month in the Latin alphabet", latin, "light", 80],
+    ["a month with no language decided", null, "light", 80],
+  ] as const)(
+    "needs at least the minimum for %s, and at most 350 words",
+    (_, language, word, min) => {
+      const letter = (n: number) =>
+        Array.from({ length: n }, () => word).join(" ");
+
+      expect(checkLetter(response(letter(min)), language).ok).toBe(true);
+      expect(checkLetter(response(letter(min - 1)), language)).toEqual({
+        ok: false,
+        reason: "too_short",
+      });
+      expect(checkLetter(response(letter(350)), language).ok).toBe(true);
+      expect(checkLetter(response(letter(351)), language)).toEqual({
+        ok: false,
+        reason: "too_long",
+      });
+    },
+  );
+
   // Each sentence repeated just enough for 80 words, and once less
   it.each([
     ["Korean", "첫눈이 왔다. ", 2],
