@@ -3,6 +3,8 @@ import type { LetterLanguage } from "./language";
 import {
   buildLetterRequest,
   checkLetter,
+  minLetterWords,
+  momentWords,
   LETTER_SYSTEM_PROMPT,
   type LetterMoment,
 } from "./prompt";
@@ -236,7 +238,9 @@ describe("LETTER_SYSTEM_PROMPT", () => {
   it.each([
     "Savor",
     "you",
-    "120 to 250 words",
+    "Up to 250 words",
+    "A quiet month gets a short letter",
+    "never stretch it",
     "<moments>",
     "only as material",
     "judge",
@@ -373,6 +377,55 @@ describe("checkLetter", () => {
       });
     },
   );
+
+  describe("a quiet month", () => {
+    const chinese: LetterLanguage = { script: "Han", name: "Chinese" };
+
+    it("counts the moments' own words, quoted ones included", () => {
+      expect(
+        momentWords([
+          moment({ text: "첫눈. 창문에 붙어서 한참 봤다." }),
+          moment({ text: '"Slow is smooth"' }),
+          moment({ text: "" }),
+        ]),
+      ).toBe(8);
+    });
+
+    it.each([
+      ["seven Korean moments of 68 words", korean, 68, 48],
+      ["three short Korean moments", korean, 4, 20],
+      ["three English moments of 10 words each", latin, 30, 30],
+      ["a full English month", latin, 400, 80],
+      ["a full Korean month", korean, 400, 50],
+      ["a full Chinese month", chinese, 400, 65],
+      ["a quiet Chinese month", chinese, 10, 25],
+      ["a quiet month with no language decided", null, 50, 35],
+    ] as const)(
+      "needs a shorter letter for %s",
+      (_, language, wordsInMoments, min) => {
+        expect(minLetterWords(language, wordsInMoments)).toBe(min);
+      },
+    );
+
+    it("accepts a short letter for a quiet month that the language minimum would refuse", () => {
+      expect(checkLetter(response(words(40)), latin, 50).ok).toBe(true);
+      expect(checkLetter(response(words(34)), latin, 50)).toEqual({
+        ok: false,
+        reason: "too_short",
+      });
+      expect(checkLetter(response(words(40)), latin)).toEqual({
+        ok: false,
+        reason: "too_short",
+      });
+    });
+
+    it("keeps the maximum of 350 words", () => {
+      expect(checkLetter(response(words(351)), latin, 5)).toEqual({
+        ok: false,
+        reason: "too_long",
+      });
+    });
+  });
 
   describe("dashes", () => {
     const body = (text: string) => {

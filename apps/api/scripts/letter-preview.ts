@@ -11,6 +11,8 @@ import { countWords, letterLanguage } from "../src/letters/language";
 import {
   buildLetterRequest,
   checkLetter,
+  minLetterWords,
+  momentWords,
   MAX_LETTER_MOMENTS,
   type LetterMoment,
 } from "../src/letters/prompt";
@@ -108,7 +110,11 @@ const text = z
   .content.filter((block) => block.type === "text")
   .map((block) => block.text)
   .join("");
-const check = checkLetter(reply, language);
+const wordsInMoments = momentWords(moments);
+console.log(
+  `Moments: ${wordsInMoments} words, so the letter needs at least ${minLetterWords(language, wordsInMoments)}`,
+);
+const check = checkLetter(reply, language, wordsInMoments);
 
 console.log(`\n${text.trim()}\n`);
 console.log(

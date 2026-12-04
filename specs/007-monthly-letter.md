@@ -27,7 +27,7 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 5. On the 1st of each month, the server writes a letter for each person who has it turned on and kept at least 3 moments (not deleted) in the previous calendar month, in their time zone.
 6. A month's letter is written only once that month has ended in the person's time zone. At the 1st's run, a person behind Zurich (in Hawaii, say) may still be in the last day of the month; their letter is written on the 2nd.
 7. Each person gets at most one letter per month. If writing fails, it's retried on the 2nd and 3rd; after that the month is skipped.
-8. The letter is in the language of most of the month's moments (see Voice), 120 to 250 words, addressed to "you" (in Korean, with the subject left out), and signed "Savor".
+8. The letter is in the language of most of the month's moments (see Voice), up to 250 words and shorter for a quiet month, addressed to "you" (in Korean, with the subject left out), and signed "Savor".
 
 ### Reading letters
 
@@ -49,7 +49,8 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 - Moments are passed to the model as data inside clear delimiters, with an instruction to treat their content only as material for the letter.
 - After the moments, the request repeats the rules most often broken, where the model reads them just before writing: retell, add nothing, no meaning, lesson or general statement, no guesses, each moment in its own time and place; for a Korean month, also leave the subject out (after reading previews, 2026-12-04).
 - A letter that fails basic checks (empty, under the language's minimum or over 350 words, counted with `Intl.Segmenter` so Japanese and Chinese, written without spaces, count their words too, contains the delimiter text, or mostly in another script than the moments' language) is not saved and counts as a failure.
-- The minimum is 80 words, 50 for a Korean month and 65 for a Chinese one. One letter translated into each language had 0.61 times the English words in Korean (particles and endings attach to the word, and the subject is left out) and 0.82 in Chinese (the counter merges characters); Japanese had 1.12 (the counter splits off particles), so it keeps 80. The maximum stays at 350 for all: the prompt's "120 to 250 words" taken literally in Korean is long but normal, and the maximum only catches a runaway letter (found when a faithful Korean preview was refused as too short, 2026-12-04).
+- The minimum is 80 words, 50 for a Korean month and 65 for a Chinese one. One letter translated into each language had 0.61 times the English words in Korean (particles and endings attach to the word, and the subject is left out) and 0.82 in Chinese (the counter merges characters); Japanese had 1.12 (the counter splits off particles), so it keeps 80. The maximum stays at 350 for all: the prompt's "up to 250 words" taken literally in Korean is long but normal, and the maximum only catches a runaway letter (found when a faithful Korean preview was refused as too short, 2026-12-04).
+- A quiet month gets a short letter. The prompt asks for up to 250 words and never to stretch a letter with anything the moments don't say, and the minimum drops to 70% of the moments' own words (quoted ones included, rounded up) when that's lower, but never below a floor: 30 words, 20 for Korean and 25 for Chinese, which a refusal written as prose, about 20–30 English words, wouldn't pass. Why 70%: an honest Korean letter from seven short moments of 68 words is about 60 words, so about 0.9 of the moments; 0.7 leaves room for a tighter retelling. For example, those seven moments need 48 words, three short Korean moments 20, and a full month keeps the language's minimum. Padding itself isn't checked; only the prompt discourages it.
 
 ## Server
 
@@ -113,6 +114,7 @@ Writing
 - [x] A letter outside the checks (empty, too short or long, contains the delimiters, in the wrong language) is not saved. Verified: `checkLetter` tests for each reason (malformed, refusal, truncated, stopped, empty, too short, too long, delimiter, wrong language); job test that a failed check stores nothing.
 - [x] Given a month whose moments are mostly in Korean, Japanese or Chinese, then the request asks for that language, and a letter mostly in another script isn't saved. Verified: language tests (scripts, quoted phrases, votes by moment, ties); prompt tests on the request and on `wrong_language`; bedrock-writer test refusing an English reply for Korean moments.
 - [x] Given a letter with em or en dashes, then each becomes a comma before it's checked and saved, with no doubled punctuation or spaces, and hyphens left alone. Verified: `checkLetter` dash tests.
+- [x] Given a quiet month, then a short letter of at least 70% of the moments' own words is saved, never fewer than the floor (30, Korean 20, Chinese 25), and a full month keeps the language's minimum. Verified: prompt tests for `minLetterWords` and `checkLetter`; bedrock-writer test accepting a 35-word letter for one short moment.
 - [x] Logs contain no moment text and no letter body. Verified: job test "logs counts and token totals, never a moment's words or a letter"; failures log the error's name only.
 
 Reading

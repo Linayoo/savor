@@ -22,6 +22,32 @@ const MIN_WORDS: Partial<Record<LetterLanguage["script"], number>> = {
 };
 const DEFAULT_MIN_WORDS = 80;
 const MAX_WORDS = 350;
+// A quiet month gets a short letter: the minimum drops to this share of the
+// moments' own words, but never below a floor that a refusal written as
+// prose wouldn't pass (spec 007)
+const MOMENT_WORDS_SHARE = 0.7;
+const FLOOR_WORDS: Partial<Record<LetterLanguage["script"], number>> = {
+  Hangul: 20,
+  Han: 25,
+};
+const DEFAULT_FLOOR_WORDS = 30;
+
+// How many words the month's moments have, quoted ones included
+export const momentWords = (moments: readonly LetterMoment[]) =>
+  moments.reduce((sum, { text }) => sum + countWords(text), 0);
+
+export function minLetterWords(
+  language: LetterLanguage | null,
+  momentWords: number,
+): number {
+  const script = language?.script;
+  const min = (script && MIN_WORDS[script]) ?? DEFAULT_MIN_WORDS;
+  const floor = (script && FLOOR_WORDS[script]) ?? DEFAULT_FLOOR_WORDS;
+  return Math.max(
+    floor,
+    Math.min(min, Math.ceil(momentWords * MOMENT_WORDS_SHARE)),
+  );
+}
 
 // All the model learns about a moment
 export type LetterMoment = {
@@ -45,7 +71,7 @@ How to write:
 - Let the moments speak; vary your sentences and don't repeat a phrase.
 - Some moments have no words: the person kept a photo you can't see. Don't describe it.
 - Write in the language the user's message asks for. If it asks for none, write in the language most of the month's moments are written in. Keep quoted phrases in their original language.
-- 120 to 250 words.
+- Up to 250 words. A quiet month gets a short letter: never stretch it with anything the moments don't say.
 - Sign it "Savor" on its own line.
 - Write plain text: no Markdown, no asterisks or underscores for emphasis, no headings or lists.
 - Use commas and full stops; no em dashes or en dashes.
@@ -202,11 +228,13 @@ export type LetterCheck =
         | "wrong_language";
     };
 
-// The reply as Bedrock returns it, parsed from JSON, and the language the
-// moments are written in. A letter that fails a check is never saved.
+// The reply as Bedrock returns it, parsed from JSON, the language the
+// moments are written in, and how many words they have; without that count,
+// the language's minimum applies. A letter that fails a check is never saved.
 export function checkLetter(
   response: unknown,
   language: LetterLanguage | null,
+  wordsInMoments = Infinity,
 ): LetterCheck {
   const parsed = responseSchema.safeParse(response);
   if (!parsed.success) return { ok: false, reason: "malformed" };
@@ -226,9 +254,8 @@ export function checkLetter(
   ).trim();
   if (!body) return { ok: false, reason: "empty" };
   const words = countWords(body);
-  const minWords =
-    (language && MIN_WORDS[language.script]) ?? DEFAULT_MIN_WORDS;
-  if (words < minWords) return { ok: false, reason: "too_short" };
+  if (words < minLetterWords(language, wordsInMoments))
+    return { ok: false, reason: "too_short" };
   if (words > MAX_WORDS) return { ok: false, reason: "too_long" };
   if (/<\/?moments?\b/.test(body)) return { ok: false, reason: "delimiter" };
   if (language && scriptOf(body) !== language.script) {

@@ -104,6 +104,22 @@ describe("bedrockLetterWriter", () => {
     ).toEqual({ ok: false, reason: "wrong_language" });
   });
 
+  it("accepts a short letter for a quiet month, from the moments' own words", async () => {
+    const short = Array.from({ length: 35 }, () => "light").join(" ");
+    const { bedrock } = client(200, {
+      content: [{ type: "text", text: short }],
+      stop_reason: "end_turn",
+      usage: { input_tokens: 980, output_tokens: 60 },
+    });
+
+    expect(await bedrockLetterWriter(bedrock, modelId).write(input)).toEqual({
+      ok: true,
+      body: short,
+      inputTokens: 980,
+      outputTokens: 60,
+    });
+  });
+
   it("names its model", () => {
     expect(bedrockLetterWriter(client(200, {}).bedrock, modelId).model).toBe(
       modelId,

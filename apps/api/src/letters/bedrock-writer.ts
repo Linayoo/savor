@@ -3,7 +3,7 @@ import {
   InvokeModelCommand,
 } from "@aws-sdk/client-bedrock-runtime";
 import { letterLanguage } from "./language";
-import { buildLetterRequest, checkLetter } from "./prompt";
+import { buildLetterRequest, checkLetter, momentWords } from "./prompt";
 import type { LetterWriter } from "./writer";
 
 // Sends the built request and returns the model's reply, unchecked. Throws
@@ -37,6 +37,7 @@ export function bedrockLetterWriter(
       checkLetter(
         await invokeLetterModel(client, modelId, input),
         letterLanguage(input.moments),
+        momentWords(input.moments),
       ),
   };
 }
