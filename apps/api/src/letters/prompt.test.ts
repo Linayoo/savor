@@ -249,6 +249,12 @@ describe("LETTER_SYSTEM_PROMPT", () => {
     "the language the user's message asks for",
     "the language most of the month's moments are written in",
     "quoted phrases in their original language",
+    "don't name what they share or what they add up to",
+    "add nothing to it",
+    "no em dashes or en dashes",
+    "sum up the month",
+    '"perhaps", "maybe", "seem"',
+    "a statement about their life or the people in it",
   ])("carries the rule about %j", (rule) => {
     expect(LETTER_SYSTEM_PROMPT).toContain(rule);
   });
