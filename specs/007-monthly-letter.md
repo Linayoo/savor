@@ -27,7 +27,7 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 5. On the 1st of each month, the server writes a letter for each person who has it turned on and kept at least 3 moments (not deleted) in the previous calendar month, in their time zone.
 6. A month's letter is written only once that month has ended in the person's time zone. At the 1st's run, a person behind Zurich (in Hawaii, say) may still be in the last day of the month; their letter is written on the 2nd.
 7. Each person gets at most one letter per month. If writing fails, it's retried on the 2nd and 3rd; after that the month is skipped.
-8. The letter is in the language of most of the month's moments (see Voice), 120 to 250 words, addressed to "you", and signed "Savor".
+8. The letter is in the language of most of the month's moments (see Voice), 120 to 250 words, addressed to "you" (in Korean, with the subject left out), and signed "Savor".
 
 ### Reading letters
 
@@ -40,6 +40,7 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 ## The letter's voice (prompt rules)
 
 - Warm, simple, unhurried. Like a friend who was paying attention. No greeting: it begins with the month.
+- In English, it speaks to the person as "you". In Korean, it doesn't address them at all (no 너, 너는, 당신 or 네가), which sounds translated: the subject is left out and the actions carry it, in plain past-tense narration ending in -다, such as "잠깐 멈춰서 숨을 골랐다" (after reading a Korean preview, 2026-12-04).
 - Plain text: no Markdown, no asterisks or underscores for emphasis, no headings or lists (#7).
 - In the language most of the month's moments are written in, with quoted phrases kept in their original language. The language is decided in code from the moments' scripts (`letters/language.ts`): each moment with words votes for the script most of its words are in, quoted phrases left out; Han words count as Japanese next to kana and as Korean next to Hangul. The script with most moments wins, a tie going to the most recent moment's. Hangul, kana and Han name Korean, Japanese and Chinese, and the request asks for that language ("Write my letter for November 2026, in Korean."). Latin and Cyrillic are shared by many languages, so the model chooses, as before. Other scripts decide nothing.
 - Built from the moments' own words and details, with names, titles and places as written. It may place moments side by side by feeling or theme, without naming what they share or add up to, and retells each moment without adding to it.
