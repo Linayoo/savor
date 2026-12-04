@@ -213,6 +213,8 @@ describe("LETTER_SYSTEM_PROMPT", () => {
     "what matters",
     "don't repeat a phrase",
     "a history or meaning it doesn't have",
+    "plain text",
+    "no Markdown",
   ])("carries the rule about %j", (rule) => {
     expect(LETTER_SYSTEM_PROMPT).toContain(rule);
   });
