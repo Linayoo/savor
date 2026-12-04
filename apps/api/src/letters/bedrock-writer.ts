@@ -2,6 +2,7 @@ import {
   type BedrockRuntimeClient,
   InvokeModelCommand,
 } from "@aws-sdk/client-bedrock-runtime";
+import { letterLanguage } from "./language";
 import { buildLetterRequest, checkLetter } from "./prompt";
 import type { LetterWriter } from "./writer";
 
@@ -33,6 +34,9 @@ export function bedrockLetterWriter(
   return {
     model: modelId,
     write: async (input) =>
-      checkLetter(await invokeLetterModel(client, modelId, input)),
+      checkLetter(
+        await invokeLetterModel(client, modelId, input),
+        letterLanguage(input.moments),
+      ),
   };
 }

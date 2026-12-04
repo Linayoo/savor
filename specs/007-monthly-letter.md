@@ -27,7 +27,7 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 5. On the 1st of each month, the server writes a letter for each person who has it turned on and kept at least 3 moments (not deleted) in the previous calendar month, in their time zone.
 6. A month's letter is written only once that month has ended in the person's time zone. At the 1st's run, a person behind Zurich (in Hawaii, say) may still be in the last day of the month; their letter is written on the 2nd.
 7. Each person gets at most one letter per month. If writing fails, it's retried on the 2nd and 3rd; after that the month is skipped.
-8. The letter is in English, 120 to 250 words, addressed to "you", and signed "Savor".
+8. The letter is in the language of most of the month's moments (see Voice), 120 to 250 words, addressed to "you", and signed "Savor".
 
 ### Reading letters
 
@@ -41,11 +41,11 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 
 - Warm, simple, unhurried. Like a friend who was paying attention. No greeting: it begins with the month.
 - Plain text: no Markdown, no asterisks or underscores for emphasis, no headings or lists (#7).
-- In the language most of the month's moments are written in, with quoted phrases kept in their original language.
+- In the language most of the month's moments are written in, with quoted phrases kept in their original language. The language is decided in code from the moments' scripts (`letters/language.ts`): each moment with words votes for the script most of its words are in, quoted phrases left out; Han words count as Japanese next to kana and as Korean next to Hangul. The script with most moments wins, a tie going to the most recent moment's. Hangul, kana and Han name Korean, Japanese and Chinese, and the request asks for that language ("Write my letter for November 2026, in Korean."). Latin and Cyrillic are shared by many languages, so the model chooses, as before. Other scripts decide nothing.
 - Built from the moments' own words and details, with names, titles and places as written; it may group them by feeling or theme.
 - Never: judgement, praise of productivity, verdicts on what matters or praise for showing up, commentary or history the moments don't give, counts or statistics, comparisons with other months, advice, goals, or anything not in the moments.
 - Moments are passed to the model as data inside clear delimiters, with an instruction to treat their content only as material for the letter.
-- A letter that fails basic checks (empty, outside 80–350 words, or contains the delimiter text) is not saved and counts as a failure.
+- A letter that fails basic checks (empty, outside 80–350 words, contains the delimiter text, or mostly in another script than the moments' language) is not saved and counts as a failure.
 
 ## Server
 
@@ -106,7 +106,8 @@ Writing
 - [x] Given writing fails for one user, then other users still get theirs, and the failed one is retried on the next run. Verified: job test with one thrown error and one failed check among three users; both are written on the next run.
 - [x] Given deleted moments, they're never sent to the model. Verified: job test "never sends deleted moments, other months' or other people's"; mutation check below.
 - [x] The model receives only dates, kinds and words of that user's moments for that month: checked by a test on the exact request built. Verified: prompt tests (the exact request for each model; only date, kind and words, with ids, email and photo names absent); job test on what the writer receives.
-- [x] A letter outside the checks (empty, too short or long, contains the delimiters) is not saved. Verified: `checkLetter` tests for each reason (malformed, refusal, truncated, stopped, empty, too short, too long, delimiter); job test that a failed check stores nothing.
+- [x] A letter outside the checks (empty, too short or long, contains the delimiters, in the wrong language) is not saved. Verified: `checkLetter` tests for each reason (malformed, refusal, truncated, stopped, empty, too short, too long, delimiter, wrong language); job test that a failed check stores nothing.
+- [x] Given a month whose moments are mostly in Korean, Japanese or Chinese, then the request asks for that language, and a letter mostly in another script isn't saved. Verified: language tests (scripts, quoted phrases, votes by moment, ties); prompt tests on the request and on `wrong_language`; bedrock-writer test refusing an English reply for Korean moments.
 - [x] Logs contain no moment text and no letter body. Verified: job test "logs counts and token totals, never a moment's words or a letter"; failures log the error's name only.
 
 Reading
@@ -134,10 +135,11 @@ Manual
 
 - [x] Run `letter-preview` on real moments, read the letter, and adjust the prompt until it sounds right. Verified: three runs on sample moments with Haiku 4.5; the prompt was adjusted twice (no greeting, names as written, no verdicts; no commentary or repeated phrases). Real moments were read in the letter on the iPhone. Reread after switching to Sonnet 5.5.
 - [x] Invoke the letters Lambda once by hand for the previous month and see the letter arrive in the Letters tab on a simulator. Verified: invoked for 2026-10 on 2026-11-04 with seeded moments for the smoke user; the letter arrived on a simulator, and later on an iPhone.
+- [ ] Run `letter-preview` on Korean sample moments and read the letter in Korean, with quoted English kept in English.
 
 ## Out of scope
 
-- Letters in French or other languages (someday)
+- Telling apart languages that share a script, such as English and French, in code (someday)
 - Push notifications when a letter arrives
 - Deleting or regenerating a letter
 - Photos in letters

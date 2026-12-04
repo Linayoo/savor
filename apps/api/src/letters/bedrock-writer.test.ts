@@ -84,6 +84,26 @@ describe("bedrockLetterWriter", () => {
     });
   });
 
+  it("refuses a reply in another language than the moments'", async () => {
+    const { bedrock } = client(200, {
+      content: [{ type: "text", text: letter }],
+      stop_reason: "end_turn",
+      usage: { input_tokens: 980, output_tokens: 160 },
+    });
+
+    expect(
+      await bedrockLetterWriter(bedrock, modelId).write({
+        ...input,
+        moments: [
+          {
+            ...input.moments[0],
+            text: "엄마가 보내준 김치로 김치찌개를 끓였다.",
+          },
+        ],
+      }),
+    ).toEqual({ ok: false, reason: "wrong_language" });
+  });
+
   it("names its model", () => {
     expect(bedrockLetterWriter(client(200, {}).bedrock, modelId).model).toBe(
       modelId,

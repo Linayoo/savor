@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { LetterLanguage } from "./language";
 import {
   buildLetterRequest,
   checkLetter,
@@ -184,6 +185,36 @@ describe("buildLetterRequest", () => {
     ).toContain('<moment date="Sun 4 Oct" kind="meal"></moment>');
   });
 
+  it("asks for the language the month's moments are written in", () => {
+    const content = userContent(
+      build({
+        month: "2026-10",
+        timeZone: "Europe/Zurich",
+        moments: [
+          moment({ text: "첫눈. 창문에 붙어서 한참 봤다." }),
+          moment({
+            text: 'Past Lives를 다시 봤다. "In-yun"이라는 말이 계속 맴돈다.',
+          }),
+          moment(),
+        ],
+      }),
+    );
+
+    expect(content).toMatch(/\nWrite my letter for October 2026, in Korean\.$/);
+  });
+
+  it("names no language for a month in the Latin alphabet, leaving it to the model", () => {
+    expect(
+      userContent(
+        build({
+          month: "2026-10",
+          timeZone: "Europe/Zurich",
+          moments: [moment({ text: "Pluie sur la fenêtre" })],
+        }),
+      ),
+    ).toMatch(/\nWrite my letter for October 2026\.$/);
+  });
+
   it("refuses more than 150 moments, which the job never sends", () => {
     expect(() =>
       build({
@@ -215,6 +246,7 @@ describe("LETTER_SYSTEM_PROMPT", () => {
     "a history or meaning it doesn't have",
     "plain text",
     "no Markdown",
+    "the language the user's message asks for",
     "the language most of the month's moments are written in",
     "quoted phrases in their original language",
   ])("carries the rule about %j", (rule) => {
@@ -223,6 +255,8 @@ describe("LETTER_SYSTEM_PROMPT", () => {
 });
 
 describe("checkLetter", () => {
+  const latin: LetterLanguage = { script: "Latin", name: null };
+  const korean: LetterLanguage = { script: "Hangul", name: "Korean" };
   const words = (n: number) =>
     Array.from({ length: n }, () => "light").join(" ");
   const response = (text: string, overrides: object = {}) => ({
@@ -235,7 +269,7 @@ describe("checkLetter", () => {
   it("accepts a finished letter of 80 to 350 words, trimmed, with its token counts", () => {
     const letter = `Dear you,\n\n${words(150)}\n\nSavor`;
 
-    expect(checkLetter(response(`\n ${letter} \n`))).toEqual({
+    expect(checkLetter(response(`\n ${letter} \n`), latin)).toEqual({
       ok: true,
       body: letter,
       inputTokens: 3120,
@@ -245,14 +279,17 @@ describe("checkLetter", () => {
 
   it("joins the text blocks and leaves out thinking", () => {
     expect(
-      checkLetter({
-        ...response(""),
-        content: [
-          { type: "thinking", thinking: "plan", signature: "s" },
-          { type: "text", text: words(50) },
-          { type: "text", text: " " + words(50) },
-        ],
-      }),
+      checkLetter(
+        {
+          ...response(""),
+          content: [
+            { type: "thinking", thinking: "plan", signature: "s" },
+            { type: "text", text: words(50) },
+            { type: "text", text: " " + words(50) },
+          ],
+        },
+        latin,
+      ),
     ).toMatchObject({ ok: true, body: `${words(50)} ${words(50)}` });
   });
 
@@ -267,11 +304,46 @@ describe("checkLetter", () => {
     ["stopped", response(words(100), { stop_reason: "stop_sequence" })],
     ["malformed", { content: "nope" }],
   ])("refuses a %s letter", (reason, body) => {
-    expect(checkLetter(body)).toEqual({ ok: false, reason });
+    expect(checkLetter(body, latin)).toEqual({ ok: false, reason });
   });
 
   it("accepts 80 and 350 words exactly", () => {
-    expect(checkLetter(response(words(80))).ok).toBe(true);
-    expect(checkLetter(response(words(350))).ok).toBe(true);
+    expect(checkLetter(response(words(80)), latin).ok).toBe(true);
+    expect(checkLetter(response(words(350)), latin).ok).toBe(true);
+  });
+
+  describe("the language", () => {
+    const koreanWords = (n: number) =>
+      Array.from({ length: n }, () => "첫눈이").join(" ");
+
+    it("accepts a Korean letter quoting English, signed Savor", () => {
+      const letter = `${koreanWords(90)} "Slow is smooth, smooth is fast." In-yun\n\nSavor`;
+
+      expect(checkLetter(response(letter), korean)).toMatchObject({
+        ok: true,
+        body: letter,
+      });
+    });
+
+    it.each([
+      ["English", words(150)],
+      ["Japanese", Array.from({ length: 90 }, () => "雨の音").join(" ")],
+    ])("refuses a letter in %s for a Korean month", (_, letter) => {
+      expect(checkLetter(response(letter), korean)).toEqual({
+        ok: false,
+        reason: "wrong_language",
+      });
+    });
+
+    it("refuses a Korean letter for a month in the Latin alphabet", () => {
+      expect(checkLetter(response(koreanWords(150)), latin)).toEqual({
+        ok: false,
+        reason: "wrong_language",
+      });
+    });
+
+    it("accepts any language when the moments decided none", () => {
+      expect(checkLetter(response(koreanWords(150)), null).ok).toBe(true);
+    });
   });
 });

@@ -1,5 +1,6 @@
 import type { LetterMonth, MomentKind } from "@savor/shared";
 import { z } from "zod";
+import { letterLanguage, scriptOf, type LetterLanguage } from "./language";
 
 // The letter's request to the model and the checks on its reply (spec 007).
 // Pure: the job loads the moments, the writer sends the request.
@@ -26,7 +27,7 @@ How to write:
 - Use the moments' own words and details. Keep names, titles and places exactly as written. You may gather them by feeling or theme rather than by date.
 - Let the moments speak; vary your sentences and don't repeat a phrase.
 - Some moments have no words: the person kept a photo you can't see. Don't describe it.
-- Write in the language most of the month's moments are written in, for example Korean if most are in Korean. Keep quoted phrases in their original language.
+- Write in the language the user's message asks for. If it asks for none, write in the language most of the month's moments are written in. Keep quoted phrases in their original language.
 - 120 to 250 words.
 - Sign it "Savor" on its own line.
 - Write plain text: no Markdown, no asterisks or underscores for emphasis, no headings or lists.
@@ -103,6 +104,8 @@ export function buildLetterRequest(
       return `<moment date="${date.format(createdAt)}"${kindAttribute}>${escape(cut(text))}</moment>`;
     });
   const name = monthName(month);
+  const language = letterLanguage(moments);
+  const inLanguage = language?.name ? `, in ${language.name}` : "";
 
   return {
     anthropic_version: "bedrock-2023-05-31",
@@ -119,7 +122,7 @@ export function buildLetterRequest(
           ...lines,
           "</moments>",
           "",
-          `Write my letter for ${name}.`,
+          `Write my letter for ${name}${inLanguage}.`,
         ].join("\n"),
       },
     ],
@@ -150,12 +153,16 @@ export type LetterCheck =
         | "empty"
         | "too_short"
         | "too_long"
-        | "delimiter";
+        | "delimiter"
+        | "wrong_language";
     };
 
-// The reply as Bedrock returns it, parsed from JSON. A letter that fails a
-// check is never saved.
-export function checkLetter(response: unknown): LetterCheck {
+// The reply as Bedrock returns it, parsed from JSON, and the language the
+// moments are written in. A letter that fails a check is never saved.
+export function checkLetter(
+  response: unknown,
+  language: LetterLanguage | null,
+): LetterCheck {
   const parsed = responseSchema.safeParse(response);
   if (!parsed.success) return { ok: false, reason: "malformed" };
   const { content, stop_reason, usage } = parsed.data;
@@ -175,6 +182,9 @@ export function checkLetter(response: unknown): LetterCheck {
   if (words < MIN_WORDS) return { ok: false, reason: "too_short" };
   if (words > MAX_WORDS) return { ok: false, reason: "too_long" };
   if (/<\/?moments?\b/.test(body)) return { ok: false, reason: "delimiter" };
+  if (language && scriptOf(body) !== language.script) {
+    return { ok: false, reason: "wrong_language" };
+  }
 
   return {
     ok: true,

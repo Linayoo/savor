@@ -7,6 +7,7 @@ import {
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { invokeLetterModel } from "../src/letters/bedrock-writer";
+import { letterLanguage } from "../src/letters/language";
 import {
   buildLetterRequest,
   checkLetter,
@@ -83,6 +84,10 @@ if (moments.length < 3) {
 }
 
 const input = { month, timeZone, moments };
+const language = letterLanguage(moments);
+console.log(
+  `Language: ${language ? (language.name ?? `${language.script} script, chosen by the model`) : "chosen by the model"}`,
+);
 if (values["dry-run"]) {
   console.log(JSON.stringify(buildLetterRequest(input, modelId), null, 2));
   process.exit(0);
@@ -103,7 +108,7 @@ const text = z
   .content.filter((block) => block.type === "text")
   .map((block) => block.text)
   .join("");
-const check = checkLetter(reply);
+const check = checkLetter(reply, language);
 
 console.log(`\n${text.trim()}\n`);
 console.log(
