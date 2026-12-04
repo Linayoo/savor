@@ -87,6 +87,26 @@ describe("Moments screen: keeping a moment", () => {
     expect(chip("Meal")).not.toBeSelected();
   });
 
+  it("trims the text and its blank lines before keeping it (#6)", async () => {
+    const user = await renderScreen();
+
+    await user.type(input(), "  \n\nRamen\n\n\n\nwith Ana  \n\n");
+    await user.press(screen.getByText("Keep"));
+
+    expect(await screen.findByText("Ramen\n\nwith Ana")).toBeOnTheScreen();
+    expect(listMoments(db)[0].text).toBe("Ramen\n\nwith Ana");
+  });
+
+  it("doesn't keep text of only spaces and blank lines, as if empty (#6)", async () => {
+    const user = await renderScreen();
+
+    await user.type(input(), "   \n \n  ");
+    await user.press(screen.getByText("Keep"));
+
+    expect(listMoments(db)).toEqual([]);
+    expect(dismissKeyboard).not.toHaveBeenCalled();
+  });
+
   it("closes the keyboard and scrolls to the new moment after Keep", async () => {
     const user = await renderScreen([oldMoment]);
 
@@ -402,6 +422,28 @@ describe("Moments screen: editing a moment", () => {
     expect(screen.getByText("Save")).toBeOnTheScreen();
   });
 
+  it("trims the text of an edit too (#6)", async () => {
+    await renderScreen([oldMoment]);
+    const user = await startEditing("Rain on the window");
+
+    await user.clear(input());
+    await user.type(input(), "\n Rain on the window\n\n\nat night \n");
+    await user.press(screen.getByText("Save"));
+
+    expect(listMoments(db)[0].text).toBe("Rain on the window\n\nat night");
+  });
+
+  it("doesn't save an edit of only whitespace for a moment without photos (#6)", async () => {
+    await renderScreen([{ text: "Rain on the window", createdAt: 1 }]);
+    const user = await startEditing("Rain on the window");
+
+    await user.clear(input());
+    await user.type(input(), "  \n  ");
+    await user.press(screen.getByText("Save"));
+
+    expect(listMoments(db)[0].text).toBe("Rain on the window");
+  });
+
   it("restores an empty card with no kind on Cancel", async () => {
     await renderScreen([{ ...oldMoment, kind: "meal" }]);
     const user = await startEditing("Rain on the window");
@@ -446,5 +488,15 @@ describe("Moments screen: photos from another device", () => {
         photo: listMoments(db)[0].photos![0].id,
       },
     });
+  });
+});
+
+describe("Moments screen: moments kept before trimming", () => {
+  it("shows them exactly as they were saved (#6)", async () => {
+    await renderScreen([
+      { text: "  Rain\n\n\n\non the window ", createdAt: 1 },
+    ]);
+
+    expect(listMoments(db)[0].text).toBe("  Rain\n\n\n\non the window ");
   });
 });

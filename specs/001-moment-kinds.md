@@ -18,6 +18,7 @@ All moments look the same in the timeline, so a meal, a film and a walk are hard
 8. The full-screen photo viewer shows the same "Kind · date" line in its caption.
 9. Moments kept before this feature have no kind and keep working unchanged.
 10. The card stays above the keyboard while typing, when keeping or editing a moment. The text field grows to about five lines, then the text scrolls inside it, so Keep or Save stays visible. Tapping outside the field, dragging the timeline, or tapping Done on the bar above the iOS keyboard closes the keyboard (added after TestFlight, #3).
+11. Keeping or saving trims whitespace and blank lines at both ends of the text and turns 3 or more line breaks in a row into 2. Text of only whitespace counts as empty, so a moment without photos can't be kept or saved with it. Moments saved before this keep their text as it was (added after TestFlight, #6).
 
 ## Kinds
 
@@ -73,6 +74,7 @@ None. Moments are still stored only on the phone.
 - [x] Given a moment with a kind, when I open one of its photos, then the viewer caption shows "Kind · <date>".
 - [x] Given a long moment in the card, then the text field stops growing at about five lines and the text scrolls inside it.
 - [x] Given the keyboard is open, when I tap the card's empty space or the header, drag the timeline, or tap Done on the iOS bar, then the keyboard closes; tapping a chip leaves it open. The same holds while editing.
+- [x] Given text with spaces or blank lines at either end, or 3 or more line breaks in a row, when I keep or save it, then it's stored trimmed, with at most one blank line between paragraphs; text of only whitespace isn't kept. Verified: moment-text and moments-screen tests.
 - [x] Given the on-screen keyboard is open on a small and a regular iPhone, with and without draft photos, then the card, the line being typed and Keep (or Save) stay visible above it, with no gap below the card.
 - [x] Unit tests cover the kinds helpers and the context's add and update behavior with and without a kind.
 - [x] A component test covers chip select, unselect and switch.

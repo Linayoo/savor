@@ -8,6 +8,7 @@ import {
 import * as store from "./db/moments-store";
 import type { AppDb } from "./db/types";
 import type { MomentKind } from "./kinds";
+import { normalizeMomentText } from "./moment-text";
 import { deletePhotoFiles, savePhoto } from "./photos";
 import { useSync } from "./sync-provider";
 
@@ -42,13 +43,13 @@ export function MomentsProvider({
 
   const addMoment = (text: string, tempPhotos: string[], kind?: MomentKind) => {
     const photos = tempPhotos.map(savePhoto);
-    store.insertMoment(db, { text, photos, kind });
+    store.insertMoment(db, { text: normalizeMomentText(text), photos, kind });
     reload();
     notifyLocalChange();
   };
 
   const updateMoment = (id: string, text: string, kind?: MomentKind) => {
-    store.updateMoment(db, id, { text, kind });
+    store.updateMoment(db, id, { text: normalizeMomentText(text), kind });
     reload();
     notifyLocalChange();
   };

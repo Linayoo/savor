@@ -25,6 +25,7 @@ import { MAX_PHOTOS_PER_MOMENT } from "@savor/shared";
 import { useAccountDeleted } from "@/account";
 import { KindChips } from "@/components/kind-chips";
 import { kindIcon, momentLine, type MomentKind } from "@/kinds";
+import { normalizeMomentText } from "@/moment-text";
 import { photoUri, useMoments, type Moment } from "../../moments";
 import { useSync } from "../../sync-provider";
 
@@ -127,7 +128,8 @@ export default function Index() {
   };
 
   const keep = () => {
-    const text = draft.trim();
+    // Whitespace alone counts as empty (#6)
+    const text = normalizeMomentText(draft);
 
     if (editingId) {
       const moment = moments.find((m) => m.id === editingId);
