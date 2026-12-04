@@ -38,6 +38,13 @@ const words = new Intl.Segmenter(undefined, { granularity: "word" });
 const QUOTED =
   /"[^"\n]*"|“[^”\n]*”|„[^“”\n]*[“”]|«[^»\n]*»|「[^」\n]*」|『[^』\n]*』/g;
 
+// How many words a text has, quoted ones included. Japanese and Chinese
+// don't put spaces between words, so splitting on spaces would count a whole
+// letter as one.
+export function countWords(text: string): number {
+  return [...words.segment(text)].filter((s) => s.isWordLike).length;
+}
+
 // The words of a text, without numbers, punctuation or quoted phrases
 export function wordsOf(text: string): string[] {
   return [...words.segment(text.replace(QUOTED, " "))]

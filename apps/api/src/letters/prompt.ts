@@ -1,6 +1,11 @@
 import type { LetterMonth, MomentKind } from "@savor/shared";
 import { z } from "zod";
-import { letterLanguage, scriptOf, type LetterLanguage } from "./language";
+import {
+  countWords,
+  letterLanguage,
+  scriptOf,
+  type LetterLanguage,
+} from "./language";
 
 // The letter's request to the model and the checks on its reply (spec 007).
 // Pure: the job loads the moments, the writer sends the request.
@@ -109,7 +114,7 @@ export function buildLetterRequest(
 
   return {
     anthropic_version: "bedrock-2023-05-31",
-    max_tokens: 800,
+    max_tokens: 1200,
     ...settings,
     system: LETTER_SYSTEM_PROMPT,
     messages: [
@@ -178,7 +183,7 @@ export function checkLetter(
     .join("")
     .trim();
   if (!body) return { ok: false, reason: "empty" };
-  const words = body.split(/\s+/).length;
+  const words = countWords(body);
   if (words < MIN_WORDS) return { ok: false, reason: "too_short" };
   if (words > MAX_WORDS) return { ok: false, reason: "too_long" };
   if (/<\/?moments?\b/.test(body)) return { ok: false, reason: "delimiter" };

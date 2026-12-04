@@ -49,7 +49,7 @@ describe("buildLetterRequest", () => {
     // Haiku 4.5 thinks only when asked, and sampling stays at its defaults
     expect(request).toEqual({
       anthropic_version: "bedrock-2023-05-31",
-      max_tokens: 800,
+      max_tokens: 1200,
       system: LETTER_SYSTEM_PROMPT,
       messages: [
         {
@@ -311,6 +311,24 @@ describe("checkLetter", () => {
     expect(checkLetter(response(words(80)), latin).ok).toBe(true);
     expect(checkLetter(response(words(350)), latin).ok).toBe(true);
   });
+
+  // Each sentence repeated just enough for 80 words, and once less
+  it.each([
+    ["Korean", "첫눈이 왔다. ", 2],
+    ["Japanese", "今日は友達と映画を見た。", 8],
+    ["Chinese", "我今天和朋友看了电影。", 6],
+  ])(
+    "counts %s words, which spaces don't always separate",
+    (_, sentence, perSentence) => {
+      const times = Math.ceil(80 / perSentence);
+
+      expect(checkLetter(response(sentence.repeat(times)), null).ok).toBe(true);
+      expect(checkLetter(response(sentence.repeat(times - 1)), null)).toEqual({
+        ok: false,
+        reason: "too_short",
+      });
+    },
+  );
 
   describe("the language", () => {
     const koreanWords = (n: number) =>

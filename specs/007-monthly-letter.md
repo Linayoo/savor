@@ -45,7 +45,7 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 - Built from the moments' own words and details, with names, titles and places as written; it may group them by feeling or theme.
 - Never: judgement, praise of productivity, verdicts on what matters or praise for showing up, commentary or history the moments don't give, counts or statistics, comparisons with other months, advice, goals, or anything not in the moments.
 - Moments are passed to the model as data inside clear delimiters, with an instruction to treat their content only as material for the letter.
-- A letter that fails basic checks (empty, outside 80–350 words, contains the delimiter text, or mostly in another script than the moments' language) is not saved and counts as a failure.
+- A letter that fails basic checks (empty, outside 80–350 words, counted with `Intl.Segmenter` so Japanese and Chinese, written without spaces, count their words too, contains the delimiter text, or mostly in another script than the moments' language) is not saved and counts as a failure.
 
 ## Server
 
@@ -67,7 +67,7 @@ Letter job:
 - The month is the one before the run date in Europe/Zurich, or one passed in the event for a manual run.
 - For each enabled user without a letter for that month, once it has ended in their time zone: load that month's moments (by the user's time zone), skip if fewer than 3, write the letter through `LetterWriter`, check it, save it.
 - One user's failure is logged and doesn't stop the others. Saving relies on the unique constraint, so a rerun never duplicates.
-- Caps: at most 150 moments per letter (the most recent), each moment's text cut at 1000 characters, `max_tokens` around 800.
+- Caps: at most 150 moments per letter (the most recent), each moment's text cut at 1000 characters, `max_tokens` 1200, as a letter in Korean, Japanese or Chinese takes more tokens than in English.
 - Logs record user count, letters written, skips, failures and token totals, never moment text or letter bodies.
 
 Infrastructure (Terraform, `infra/app`):

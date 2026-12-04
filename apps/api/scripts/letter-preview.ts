@@ -7,7 +7,7 @@ import {
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { invokeLetterModel } from "../src/letters/bedrock-writer";
-import { letterLanguage } from "../src/letters/language";
+import { countWords, letterLanguage } from "../src/letters/language";
 import {
   buildLetterRequest,
   checkLetter,
@@ -113,6 +113,6 @@ const check = checkLetter(reply, language);
 console.log(`\n${text.trim()}\n`);
 console.log(
   check.ok
-    ? `ok: ${text.trim().split(/\s+/).length} words, ${check.inputTokens} tokens in, ${check.outputTokens} out (${modelId})`
+    ? `ok: ${countWords(text)} words, ${check.inputTokens} tokens in, ${check.outputTokens} out (${modelId})`
     : `refused by the checks: ${check.reason} (${modelId})`,
 );
