@@ -152,6 +152,20 @@ const responseSchema = z.object({
   }),
 });
 
+// The prompt asks for no dashes; any that slip through become commas. Each
+// run of dashes, with the spaces around it, is marked first, so only the
+// marks are tidied: none doubles up with punctuation or starts or ends a line.
+const DASH = "\uE000";
+
+export function replaceDashes(text: string): string {
+  return text
+    .replace(/(?:[ \t]*[—–])+[ \t]*/g, DASH)
+    .replace(/^\uE000|\uE000$/gm, "")
+    .replace(/\uE000(?=[,.!?;:])/g, "")
+    .replace(/([,.!?;:])\uE000/g, "$1 ")
+    .replace(/\uE000/g, ", ");
+}
+
 export type LetterCheck =
   | { ok: true; body: string; inputTokens: number; outputTokens: number }
   | {
@@ -183,11 +197,13 @@ export function checkLetter(
   if (stop_reason === "max_tokens") return { ok: false, reason: "truncated" };
   if (stop_reason !== "end_turn") return { ok: false, reason: "stopped" };
 
-  const body = content
-    .filter((block) => block.type === "text")
-    .map((block) => block.text ?? "")
-    .join("")
-    .trim();
+  const body = replaceDashes(
+    content
+      .filter((block) => block.type === "text")
+      .map((block) => block.text ?? "")
+      .join("")
+      .trim(),
+  ).trim();
   if (!body) return { ok: false, reason: "empty" };
   const words = countWords(body);
   if (words < MIN_WORDS) return { ok: false, reason: "too_short" };

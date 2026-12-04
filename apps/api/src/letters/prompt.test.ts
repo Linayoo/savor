@@ -336,6 +336,61 @@ describe("checkLetter", () => {
     },
   );
 
+  describe("dashes", () => {
+    const body = (text: string) => {
+      const check = checkLetter(response(`${words(100)}\n\n${text}`), latin);
+      if (!check.ok) throw new Error(check.reason);
+      return check.body.slice(words(100).length + 2);
+    };
+
+    it.each([
+      [
+        "an em dash between words",
+        "In-yun kept circling—that idea",
+        "In-yun kept circling, that idea",
+      ],
+      [
+        "a spaced em dash",
+        "the lake — and then snow",
+        "the lake, and then snow",
+      ],
+      ["an en dash", "the lake – and then snow", "the lake, and then snow"],
+      ["a dash before a comma", "the lake —, and then", "the lake, and then"],
+      ["a dash after a comma", "the lake, — and then", "the lake, and then"],
+      ["two dashes in a row", "the lake — — and then", "the lake, and then"],
+      [
+        "a dash before a full stop",
+        "the lake —. Then snow",
+        "the lake. Then snow",
+      ],
+      [
+        "a dash after a full stop",
+        "the lake. — Then snow",
+        "the lake. Then snow",
+      ],
+      [
+        "a dash at the end of a line",
+        "the lake —\nThen snow",
+        "the lake\nThen snow",
+      ],
+      ["a dash at the start of a line", "the lake\n— Savor", "the lake\nSavor"],
+      ["a Korean dash", "첫눈 — 창문에 붙어서", "첫눈, 창문에 붙어서"],
+    ])("turns %s into a comma, tidily", (_, text, expected) => {
+      expect(body(text)).toBe(expected);
+    });
+
+    it("leaves hyphens alone", () => {
+      expect(body("In-yun, a well-worn path")).toBe("In-yun, a well-worn path");
+    });
+
+    it("counts the words after replacing them", () => {
+      expect(checkLetter(response(`${words(79)}—light`), latin)).toMatchObject({
+        ok: true,
+        body: `${words(79)}, light`,
+      });
+    });
+  });
+
   describe("the language", () => {
     const koreanWords = (n: number) =>
       Array.from({ length: n }, () => "첫눈이").join(" ");
