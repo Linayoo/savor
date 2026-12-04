@@ -63,6 +63,8 @@ describe("buildLetterRequest", () => {
             '<moment date="Sat 31 Oct">Fog over the lake</moment>',
             "</moments>",
             "",
+            "As you write, keep to the moments: retell what each one says and add nothing, no meaning, lesson or general statement, and no guess at what I felt, learned or knew. Keep each moment in its own time and place.",
+            "",
             "Write my letter for October 2026.",
           ].join("\n"),
         },
@@ -200,7 +202,9 @@ describe("buildLetterRequest", () => {
       }),
     );
 
-    expect(content).toMatch(/\nWrite my letter for October 2026, in Korean\.$/);
+    expect(content).toMatch(
+      /Keep each moment in its own time and place\.\nLeave the subject out; don't call me 너\.\n\nWrite my letter for October 2026, in Korean\.$/,
+    );
   });
 
   it("names no language for a month in the Latin alphabet, leaving it to the model", () => {
@@ -212,7 +216,9 @@ describe("buildLetterRequest", () => {
           moments: [moment({ text: "Pluie sur la fenêtre" })],
         }),
       ),
-    ).toMatch(/\nWrite my letter for October 2026\.$/);
+    ).toMatch(
+      /Keep each moment in its own time and place\.\n\nWrite my letter for October 2026\.$/,
+    );
   });
 
   it("refuses more than 150 moments, which the job never sends", () => {
@@ -258,6 +264,8 @@ describe("LETTER_SYSTEM_PROMPT", () => {
     "sum up the month",
     '"perhaps", "maybe", "seem"',
     "a statement about their life or the people in it",
+    "Keep each moment in its own time and place",
+    "beside, during or because of another",
   ])("carries the rule about %j", (rule) => {
     expect(LETTER_SYSTEM_PROMPT).toContain(rule);
   });

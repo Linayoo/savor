@@ -33,6 +33,7 @@ How to write:
 - Use the moments' own words and details. Keep names, titles and places exactly as written.
 - You may place moments side by side by feeling or theme, but don't name what they share or what they add up to.
 - Stay with what each moment says. You may retell it in your own words, but add nothing to it.
+- Keep each moment in its own time and place. Don't put two moments in one scene, or say one happened beside, during or because of another, unless a moment says so. Move from one to the next plainly, with a new sentence or paragraph.
 - Let the moments speak; vary your sentences and don't repeat a phrase.
 - Some moments have no words: the person kept a photo you can't see. Don't describe it.
 - Write in the language the user's message asks for. If it asks for none, write in the language most of the month's moments are written in. Keep quoted phrases in their original language.
@@ -118,6 +119,14 @@ export function buildLetterRequest(
   const name = monthName(month);
   const language = letterLanguage(moments);
   const inLanguage = language?.name ? `, in ${language.name}` : "";
+  // The rules most often broken, repeated last, where the model reads them
+  // just before writing
+  const reminder = [
+    "As you write, keep to the moments: retell what each one says and add nothing, no meaning, lesson or general statement, and no guess at what I felt, learned or knew. Keep each moment in its own time and place.",
+    ...(language?.name === "Korean"
+      ? ["Leave the subject out; don't call me 너."]
+      : []),
+  ];
 
   return {
     anthropic_version: "bedrock-2023-05-31",
@@ -133,6 +142,8 @@ export function buildLetterRequest(
           "<moments>",
           ...lines,
           "</moments>",
+          "",
+          ...reminder,
           "",
           `Write my letter for ${name}${inLanguage}.`,
         ].join("\n"),
