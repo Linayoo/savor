@@ -135,7 +135,7 @@ Manual
 
 - [x] Run `letter-preview` on real moments, read the letter, and adjust the prompt until it sounds right. Verified: three runs on sample moments with Haiku 4.5; the prompt was adjusted twice (no greeting, names as written, no verdicts; no commentary or repeated phrases). Real moments were read in the letter on the iPhone. Reread after switching to Sonnet 5.5.
 - [x] Invoke the letters Lambda once by hand for the previous month and see the letter arrive in the Letters tab on a simulator. Verified: invoked for 2026-10 on 2026-11-04 with seeded moments for the smoke user; the letter arrived on a simulator, and later on an iPhone.
-- [ ] Run `letter-preview` on Korean sample moments and read the letter in Korean, with quoted English kept in English.
+- [x] Run `letter-preview` on Korean sample moments and read the letter in Korean, with quoted English kept in English. Verified: preview of seven Korean sample moments for 2026-11, read on 2026-12-04.
 
 ## Out of scope
 
