@@ -41,6 +41,7 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 
 - Warm, simple, unhurried. Like a friend who was paying attention. No greeting: it begins with the month.
 - Plain text: no Markdown, no asterisks or underscores for emphasis, no headings or lists (#7).
+- In the language most of the month's moments are written in, with quoted phrases kept in their original language.
 - Built from the moments' own words and details, with names, titles and places as written; it may group them by feeling or theme.
 - Never: judgement, praise of productivity, verdicts on what matters or praise for showing up, commentary or history the moments don't give, counts or statistics, comparisons with other months, advice, goals, or anything not in the moments.
 - Moments are passed to the model as data inside clear delimiters, with an instruction to treat their content only as material for the letter.

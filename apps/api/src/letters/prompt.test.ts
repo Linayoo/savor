@@ -215,6 +215,8 @@ describe("LETTER_SYSTEM_PROMPT", () => {
     "a history or meaning it doesn't have",
     "plain text",
     "no Markdown",
+    "the language most of the month's moments are written in",
+    "quoted phrases in their original language",
   ])("carries the rule about %j", (rule) => {
     expect(LETTER_SYSTEM_PROMPT).toContain(rule);
   });
