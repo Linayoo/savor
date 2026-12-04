@@ -1,4 +1,6 @@
 import {
+  act,
+  fireEvent,
   render,
   screen,
   userEvent,
@@ -119,6 +121,57 @@ describe("Moments screen: keeping a moment", () => {
     expect(scrollTimeline).toHaveBeenCalledWith(
       expect.objectContaining({ offset: 0 }),
     );
+  });
+
+  it("starts a new empty field after Keep, at its empty height (#5)", async () => {
+    const user = await renderScreen();
+    await user.type(
+      input(),
+      "Ramen with Ana\nand the long walk home\nin the rain",
+    );
+    const before = input();
+
+    await user.press(screen.getByText("Keep"));
+
+    expect(input()).not.toBe(before);
+    expect(input()).toHaveDisplayValue("");
+  });
+
+  it("ignores a late change from the field it kept, such as an autocorrection (#4)", async () => {
+    const user = await renderScreen();
+    await user.type(input(), "Ramen with Ana");
+    const before = input();
+
+    await user.press(screen.getByText("Keep"));
+    // iOS commits the pending correction as the old field loses focus
+    await act(() => fireEvent.changeText(before, "Ramen with Anna"));
+
+    expect(input()).toHaveDisplayValue("");
+    expect(listMoments(db).map((m) => m.text)).toEqual(["Ramen with Ana"]);
+  });
+
+  it("takes typing in the new field after Keep", async () => {
+    const user = await renderScreen();
+    await user.type(input(), "Ramen with Ana");
+    await user.press(screen.getByText("Keep"));
+
+    await user.type(input(), "Rain on the window");
+    await user.press(screen.getByText("Keep"));
+
+    expect(
+      listMoments(db)
+        .map((m) => m.text)
+        .sort(),
+    ).toEqual(["Rain on the window", "Ramen with Ana"]);
+  });
+
+  it("keeps the same field when there's nothing to keep", async () => {
+    const user = await renderScreen();
+    const before = input();
+
+    await user.press(screen.getByText("Keep"));
+
+    expect(input()).toBe(before);
   });
 
   it("leaves the keyboard and the timeline alone when there's nothing to keep", async () => {
@@ -443,6 +496,22 @@ describe("Moments screen: editing a moment", () => {
 
     expect(listMoments(db)[0].text).toBe("Rain on the window");
   });
+
+  it.each(["Save", "Cancel"])(
+    "starts a new empty field after %s, ignoring late changes from the old one (#4, #5)",
+    async (button) => {
+      await renderScreen([oldMoment]);
+      const user = await startEditing("Rain on the window");
+      const before = input();
+
+      await user.press(screen.getByText(button));
+      await act(() => fireEvent.changeText(before, "Rain on the windows"));
+
+      expect(input()).not.toBe(before);
+      expect(input()).toHaveDisplayValue("");
+      expect(listMoments(db)[0].text).toBe("Rain on the window");
+    },
+  );
 
   it("restores an empty card with no kind on Cancel", async () => {
     await renderScreen([{ ...oldMoment, kind: "meal" }]);

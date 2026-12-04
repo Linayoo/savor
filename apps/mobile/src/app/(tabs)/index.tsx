@@ -49,6 +49,12 @@ export default function Index() {
   const [draftKind, setDraftKind] = useState<MomentKind | undefined>();
   const [editingId, setEditingId] = useState<string | null>(null);
   const inputRef = useRef<TextInputInstance>(null);
+  // A new field after each Keep, Save or Cancel: it starts at its empty
+  // height (#5), and a late change from the old one, such as iOS committing
+  // an autocorrection as it loses focus, can't bring the text back (#4)
+  const [field, setField] = useState(0);
+  const currentField = useRef(field);
+  const nextField = () => setField(++currentField.current);
   const timelineRef = useRef<FlatList<Moment>>(null);
   const sync = useSync();
   const deleted = useAccountDeleted();
@@ -125,6 +131,7 @@ export default function Index() {
     setEditingId(null);
     setDraft("");
     setDraftKind(undefined);
+    nextField();
   };
 
   const keep = () => {
@@ -150,6 +157,7 @@ export default function Index() {
       setDraft("");
       setDraftPhotos([]);
       setDraftKind(undefined);
+      nextField();
       // The new moment is first; show it without the keyboard over it
       Keyboard.dismiss();
       timelineRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -227,9 +235,12 @@ export default function Index() {
         style={styles.card}
       >
         <TextInput
+          key={field}
           ref={inputRef}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={(text) => {
+            if (field === currentField.current) setDraft(text);
+          }}
           placeholder="What moved you just now?"
           placeholderTextColor="#7A6F64"
           multiline
