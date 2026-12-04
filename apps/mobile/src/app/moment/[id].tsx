@@ -6,6 +6,7 @@ import {
   FlatList,
   Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -14,6 +15,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { momentLine } from "@/kinds";
 import { photoUri, useMoments } from "../../moments";
+
+// One line of the caption's text (styles.text). With text, the photo gets
+// the height it has with a one-line caption, however long the text is; the
+// page scrolls to the rest (#8).
+const LINE_HEIGHT = 26;
 
 export default function MomentPhotos() {
   const { id, photo } = useLocalSearchParams<{ id: string; photo?: string }>();
@@ -32,9 +38,20 @@ export default function MomentPhotos() {
   );
 
   const [index, setIndex] = useState(startIndex);
-  const [areaHeight, setAreaHeight] = useState(0);
+  // Measured: the page under the close button, the caption and its text
+  const [pageHeight, setPageHeight] = useState(0);
+  const [captionHeight, setCaptionHeight] = useState(0);
+  const [textHeight, setTextHeight] = useState(0);
 
   if (!moment) return <View style={styles.screen} />;
+
+  const measured =
+    pageHeight > 0 && captionHeight > 0 && (!moment.text || textHeight > 0);
+  // A short caption leaves the photo the rest of the page, as before; a
+  // longer one counts as one line, so it never shrinks the photo
+  const shortCaption =
+    captionHeight - textHeight + Math.min(textHeight, LINE_HEIGHT);
+  const photoHeight = measured ? pageHeight - shortCaption : 0;
 
   return (
     <View style={styles.screen}>
@@ -58,41 +75,63 @@ export default function MomentPhotos() {
         <View style={styles.close} />
       </View>
 
-      <View
-        style={{ flex: 1 }}
-        onLayout={(e) => setAreaHeight(e.nativeEvent.layout.height)}
+      {/* One page that scrolls vertically to a long text. Each scroll view
+          keeps to its own direction once a drag starts, so reading doesn't
+          swipe photos, and swiping doesn't scroll the page. */}
+      <ScrollView
+        testID="viewer-page"
+        style={styles.page}
+        onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
+        directionalLockEnabled
+        alwaysBounceVertical={false}
+        showsVerticalScrollIndicator={false}
       >
-        {areaHeight > 0 && (
-          <FlatList
-            data={photos}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={(p) => p.id}
-            initialScrollIndex={startIndex}
-            getItemLayout={(_, i) => ({
-              length: width,
-              offset: width * i,
-              index: i,
-            })}
-            onMomentumScrollEnd={(e) =>
-              setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
-            }
-            renderItem={({ item }) => (
-              <Image
-                source={{ uri: item.uri }}
-                style={{ width, height: areaHeight }}
-                resizeMode="contain"
-              />
-            )}
-          />
-        )}
-      </View>
+        <View style={{ height: photoHeight }}>
+          {measured && (
+            <FlatList
+              testID="viewer-photos"
+              data={photos}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(p) => p.id}
+              initialScrollIndex={startIndex}
+              getItemLayout={(_, i) => ({
+                length: width,
+                offset: width * i,
+                index: i,
+              })}
+              onMomentumScrollEnd={(e) =>
+                setIndex(Math.round(e.nativeEvent.contentOffset.x / width))
+              }
+              renderItem={({ item }) => (
+                <Image
+                  source={{ uri: item.uri }}
+                  style={{ width, height: photoHeight }}
+                  resizeMode="contain"
+                />
+              )}
+            />
+          )}
+        </View>
 
-      <View style={[styles.caption, { paddingBottom: insets.bottom + 16 }]}>
-        <Text style={styles.date}>{momentLine(moment)}</Text>
-        {moment.text ? <Text style={styles.text}>{moment.text}</Text> : null}
-      </View>
+        <View
+          testID="viewer-caption"
+          onLayout={(e) => setCaptionHeight(e.nativeEvent.layout.height)}
+          style={[styles.caption, { paddingBottom: insets.bottom + 16 }]}
+        >
+          <Text style={styles.date}>{momentLine(moment)}</Text>
+          {moment.text ? (
+            <Text
+              testID="viewer-text"
+              onLayout={(e) => setTextHeight(e.nativeEvent.layout.height)}
+              style={styles.text}
+            >
+              {moment.text}
+            </Text>
+          ) : null}
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -112,6 +151,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   dots: { flexDirection: "row", gap: 8 },
+  page: { flex: 1 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#6B6158" },
   dotActive: { backgroundColor: "#F3EBDD" },
   caption: { paddingHorizontal: 24, paddingTop: 16, gap: 6 },
@@ -119,7 +159,7 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: fonts.serif,
     fontSize: 18,
-    lineHeight: 26,
+    lineHeight: LINE_HEIGHT,
     color: "#F3EBDD",
   },
 });

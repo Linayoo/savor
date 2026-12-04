@@ -15,7 +15,7 @@ All moments look the same in the timeline, so a meal, a film and a walk are hard
 5. In the timeline, each moment shows a round icon on its left: the kind's icon, or a sparkle when the moment has no kind.
 6. The line above the moment's text reads "Meal · Thu 1 Oct" when it has a kind, and just the date when it doesn't.
 7. The long-press menu option "Edit words" is renamed "Edit moment". Editing loads the moment's text and kind into the card, and Save updates both. Cancel restores an empty card with no kind selected.
-8. The full-screen photo viewer shows the same "Kind · date" line in its caption.
+8. The full-screen photo viewer shows the same "Kind · date" line in its caption. The photo keeps the height it has with a one-line caption however long the text is (a moment without text keeps its larger photo), and the page scrolls vertically to the rest of the text; swiping between photos stays horizontal (added after TestFlight, #8).
 9. Moments kept before this feature have no kind and keep working unchanged.
 10. The card stays above the keyboard while typing, when keeping or editing a moment. The text field grows to about five lines, then the text scrolls inside it, so Keep or Save stays visible. Tapping outside the field, dragging the timeline, or tapping Done on the bar above the iOS keyboard closes the keyboard (added after TestFlight, #3).
 11. Keeping or saving trims whitespace and blank lines at both ends of the text and turns 3 or more line breaks in a row into 2. Text of only whitespace counts as empty, so a moment without photos can't be kept or saved with it. Moments saved before this keep their text as it was (added after TestFlight, #6).
@@ -72,6 +72,7 @@ None. Moments are still stored only on the phone.
 - [x] Given I edit a moment and pick Book, when I tap Save, then the moment shows the book icon and "Book · <date>", with its text and photos unchanged.
 - [x] Given I edit a moment that has a kind and unselect it, when I tap Save, then the moment has no kind.
 - [x] Given a moment with a kind, when I open one of its photos, then the viewer caption shows "Kind · <date>".
+- [x] Given a moment with a long text, when I open one of its photos, then the photo has the same height as with a one-line caption, and the page scrolls to the rest of the text. Verified: moment-viewer tests, for iPhone SE and large screen heights.
 - [x] Given a long moment in the card, then the text field stops growing at about five lines and the text scrolls inside it.
 - [x] Given the keyboard is open, when I tap the card's empty space or the header, drag the timeline, or tap Done on the iOS bar, then the keyboard closes; tapping a chip leaves it open. The same holds while editing.
 - [x] Given text with spaces or blank lines at either end, or 3 or more line breaks in a row, when I keep or save it, then it's stored trimmed, with at most one blank line between paragraphs; text of only whitespace isn't kept. Verified: moment-text and moments-screen tests.
