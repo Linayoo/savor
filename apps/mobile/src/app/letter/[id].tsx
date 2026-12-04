@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { emphasisSegments } from "@/letters/emphasis";
 import { monthName } from "@/letters/month";
 import { useLetters } from "@/letters/provider";
 import { fonts } from "@/theme";
@@ -36,7 +37,15 @@ export default function LetterScreen() {
           <Text style={styles.month}>{monthName(letter.month)}</Text>
           {paragraphs.map((paragraph, i) => (
             <Text key={i} style={styles.paragraph}>
-              {paragraph}
+              {emphasisSegments(paragraph).map((segment, j) =>
+                segment.italic ? (
+                  <Text key={j} style={styles.emphasis}>
+                    {segment.text}
+                  </Text>
+                ) : (
+                  segment.text
+                ),
+              )}
             </Text>
           ))}
         </ScrollView>
@@ -67,6 +76,7 @@ const styles = StyleSheet.create({
     color: "#2B2622",
     marginBottom: 18,
   },
+  emphasis: { fontFamily: fonts.serifItalic },
   missing: {
     fontFamily: fonts.serifItalic,
     fontSize: 15,

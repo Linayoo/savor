@@ -7,6 +7,7 @@ import LetterScreen from "@/app/letter/[id]";
 import { replaceLetters } from "@/db/letters-store";
 import type { AppDb } from "@/db/types";
 import { monthName } from "@/letters/month";
+import { fonts } from "@/theme";
 import { LettersProvider } from "@/letters/provider";
 import { createTestDb } from "@/test-utils/db";
 import { fakeAuth } from "@/test-utils/fake-auth";
@@ -177,6 +178,22 @@ describe("Letter screen", () => {
       screen.getByText("Ramen with Ana, and fog on the lake."),
     ).toBeOnTheScreen();
     expect(screen.getByText("Savor")).toBeOnTheScreen();
+  });
+
+  it("shows *text* as italics, without the asterisks (#7)", async () => {
+    const november = {
+      ...october,
+      body: "Fog on the lake, and *If you are living for goals…* on a page.\n\nSavor",
+    };
+    mockParams = { id: november.id };
+    server.addLetter(ana.userId, november);
+
+    await renderScreen(LetterScreen, { cached: [november] });
+
+    const emphasis = await screen.findByText("If you are living for goals…");
+    expect(emphasis).toHaveStyle({ fontFamily: fonts.serifItalic });
+    expect(screen.queryByText(/\*/)).not.toBeOnTheScreen();
+    expect(screen.getByText(/Fog on the lake, and/)).toBeOnTheScreen();
   });
 
   it("closes", async () => {

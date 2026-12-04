@@ -32,7 +32,7 @@ Savor helps a person notice moments as they happen. Looking back is half of savo
 ### Reading letters
 
 9. A third tab, "Letters", lists letters newest first by month ("October 2026").
-10. Opening one shows the letter on a warm page in the serif type, like a letter.
+10. Opening one shows the letter on a warm page in the serif type, like a letter. Text in single or double asterisks shows in italics, without them; nothing else of Markdown is read (#7).
 11. Letters are cached on the phone and readable offline. They are fetched when the Letters tab opens and after each sync.
 12. Without any letters, the tab says one quiet line: "At the start of each month, a letter from your moments will arrive here." If the setting is off, it adds where to turn it on.
 13. Signed out, the tab explains that letters need an account.
