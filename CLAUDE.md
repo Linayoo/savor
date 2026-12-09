@@ -25,7 +25,7 @@ Portfolio project: full stack, deployed on AWS, spec-driven, with LLM and agent 
 - Before changing code, show a plan and wait for approval.
 - Implement against the spec's acceptance criteria. If behavior changes, update the spec in the same PR.
 - Conventional commits, one concern per commit.
-- Package manager is pnpm. Run `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` before committing.
+- Package manager is pnpm. A pre-commit hook (lefthook, ADR 0008) runs format, lint and typecheck on what's staged before each commit; `pnpm test` runs before pushing and in CI.
 - Push docs-only commits once checks pass. For code changes, wait until I've confirmed the manual checks.
 - Infrastructure only through Terraform, never created by hand.
 - Never commit secrets. Keys live in environment variables or AWS Secrets Manager.

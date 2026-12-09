@@ -1,0 +1,38 @@
+# Fast checks on what's staged, before each commit (ADR 0008). Tests run
+# before pushing and in CI.
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      run: pnpm exec prettier --check --ignore-unknown {staged_files}
+
+    # Each package with its own ESLint config, on its staged files
+    lint-mobile:
+      root: "apps/mobile/"
+      glob: "*.{js,jsx,ts,tsx}"
+      run: pnpm exec eslint {staged_files}
+    lint-api:
+      root: "apps/api/"
+      glob: "*.{js,ts}"
+      run: pnpm exec eslint {staged_files}
+    lint-shared:
+      root: "packages/shared/"
+      glob: "*.{js,ts}"
+      run: pnpm exec eslint {staged_files}
+
+    # A whole package: a type error can come from a file that didn't change.
+    # The phone and the API import the shared package. Incremental, with its
+    # state in node_modules/.cache, so a warm check takes about 2 s.
+    typecheck-mobile:
+      glob: "{apps/mobile,packages/shared}/**/*.{ts,tsx,json}"
+      run: pnpm --filter @savor/mobile exec tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/tsc/mobile.tsbuildinfo
+    typecheck-api:
+      glob: "{apps/api,packages/shared}/**/*.{ts,json}"
+      run: pnpm --filter @savor/api exec tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/tsc/api.tsbuildinfo
+    typecheck-shared:
+      glob: "packages/shared/**/*.{ts,json}"
+      run: pnpm --filter @savor/shared exec tsc --noEmit --incremental --tsBuildInfoFile ../../node_modules/.cache/tsc/shared.tsbuildinfo
+
+    terraform-fmt:
+      glob: "*.tf"
+      run: terraform fmt -check {staged_files}

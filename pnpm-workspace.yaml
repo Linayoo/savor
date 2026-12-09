@@ -17,3 +17,6 @@ allowBuilds:
   # protobufjs's postinstall only checks versions; neither is needed to run eas
   dtrace-provider: false
   protobufjs: false
+  # lefthook's postinstall installs the git hooks; the root prepare script does
+  # that instead, and skips it where there's no .git folder (EAS, CI)
+  lefthook: false
