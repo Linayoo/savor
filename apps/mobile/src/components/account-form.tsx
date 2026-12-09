@@ -135,8 +135,18 @@ export function FormError({ message }: { message?: string }) {
   );
 }
 
-export function Notice({ children }: { children: ReactNode }) {
-  return <Text style={styles.notice}>{children}</Text>;
+export function Notice({
+  children,
+  selectable = false,
+}: {
+  children: ReactNode;
+  selectable?: boolean;
+}) {
+  return (
+    <Text selectable={selectable} style={styles.notice}>
+      {children}
+    </Text>
+  );
 }
 
 export function PrimaryButton({

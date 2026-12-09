@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { Linking, StyleSheet, Switch, Text, View } from "react-native";
 import { useAccount } from "@/account";
 import {
   FormError,
@@ -10,6 +10,7 @@ import {
   TextLink,
   useSingleFlight,
 } from "@/components/account-form";
+import { FEEDBACK_ADDRESS, feedbackUrl } from "@/feedback";
 import { useLetters } from "@/letters/provider";
 import { deviceTimeZone } from "@/letters/time-zone";
 import { useSync } from "@/sync-provider";
@@ -46,6 +47,7 @@ export default function Account() {
           label="Sign in"
           onPress={() => router.push("/account/sign-in")}
         />
+        <SendFeedback />
       </FormScreen>
     );
   }
@@ -72,7 +74,26 @@ export default function Account() {
         disabled={busy}
         onPress={() => router.push("/account/delete")}
       />
+      <SendFeedback />
     </FormScreen>
+  );
+}
+
+// Opens a mail draft; without a mail app, shows the address to copy
+// (spec 012)
+function SendFeedback() {
+  const [noMailApp, setNoMailApp] = useState(false);
+
+  const open = () =>
+    Linking.openURL(feedbackUrl()).catch(() => setNoMailApp(true));
+
+  return (
+    <>
+      <TextLink label="Send feedback" onPress={() => void open()} />
+      {noMailApp ? (
+        <Notice selectable>Write to {FEEDBACK_ADDRESS}</Notice>
+      ) : null}
+    </>
   );
 }
 
