@@ -32,7 +32,7 @@ Moments sync between devices (spec 005), but their photos stay on the device tha
 
 ## Photo files
 
-- Before upload, the phone makes an upload copy: longest edge at most 2048 px, JPEG quality around 0.8, re-encoded so that EXIF metadata, including GPS, is dropped. The local original stays as it is.
+- Before upload, the phone makes an upload copy: longest edge at most 2048 px, JPEG quality around 0.8, re-encoded so that EXIF metadata, including GPS, is dropped. The local original stays as it is, EXIF and GPS included: since spec 011 the library picker returns the original file.
 - Object key: `users/<sub>/photos/<photoId>.jpg`, built by the API from the verified user id and the photo id. Never sent by the phone.
 - Maximum upload size 10 MB, enforced by S3, not only by the app.
 
@@ -90,7 +90,7 @@ Upload and download
 
 Privacy and security
 
-- [x] An uploaded photo contains no GPS or other EXIF metadata (checked on a real uploaded object). Verified: exiftool on both uploaded objects, one from a JPEG with GPS added; no GPS or EXIF tags.
+- [x] An uploaded photo contains no GPS or other EXIF metadata (checked on a real uploaded object). Verified: exiftool on both uploaded objects, one from a JPEG with GPS added; no GPS or EXIF tags. Verified again on 2026-12-09, after the library picker started keeping original files (spec 011): the 4 newest objects uploaded from the simulator after a pick of original files with GPS in their EXIF had no GPS tags, no make or model and no date taken. The photo-transfer test checks that the upload copy is always a new JPEG encode, never the original file; Jest can't run iOS's encoder, so this real-object check is the proof. The command is in docs/operations.md, "Checking that no location leaves the phone", to repeat whenever the photo pipeline changes.
 - [x] An uploaded photo's longest edge is at most 2048 px. Verified: transfer test; the uploaded objects are 1366×2048 and 1536×2048.
 - [x] Given user B, then `createUpload`, `confirmUpload` and `downloadUrls` for user A's photo ids return nothing usable (`NOT_FOUND` or left out). Verified: API tests; photo-checks script against the deployed API.
 - [x] The object key is built on the server; there is no way for the phone to choose it. Verified: API tests; photo-checks (S3 refuses another key).

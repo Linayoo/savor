@@ -154,15 +154,23 @@ It checks that:
 
 With `pnpm --filter @savor/api photo-checks -- --expiry` it also waits 15 minutes to check that the upload form stops working after 5 minutes and the download URL after 15.
 
-To check a photo uploaded by the phone for location data, download it and read its metadata with `exiftool` (`brew install exiftool`):
+### Checking that no location leaves the phone
+
+The phone keeps original photos, with their EXIF and GPS (spec 011); only the upload copy leaves it, re-encoded without them (spec 006). To check, keep a moment with photos that have GPS in their EXIF (for the simulator, tag test photos with `exiftool -GPSLatitude=46.5197 -GPSLatitudeRef=N -GPSLongitude=6.6323 -GPSLongitudeRef=E photo.heic` and add them with `xcrun simctl addmedia booted photo.heic`), let it sync, then download the newest objects and read their metadata with `exiftool` (`brew install exiftool`):
 
 ```
-aws s3 ls "s3://$SAVOR_PHOTOS_BUCKET/users/" --recursive
-aws s3 cp "s3://$SAVOR_PHOTOS_BUCKET/<key>" photo.jpg
-exiftool photo.jpg
+B="savor-photos-$(aws sts get-caller-identity --profile savor --query Account --output text)"
+mkdir -p /tmp/savor-exif && cd /tmp/savor-exif
+aws s3api list-objects-v2 --profile savor --region eu-central-1 --bucket "$B" --prefix users/ \
+  --query 'reverse(sort_by(Contents, &LastModified))[:4].Key' --output text | tr '\t' '\n' |
+  while read -r key; do
+    aws s3api get-object --profile savor --region eu-central-1 --bucket "$B" --key "$key" "$(basename "$key")" >/dev/null
+  done
+exiftool -FileType -ImageSize *.jpg
+exiftool -a -G1 -s -GPS:all -EXIF:all -XMP:all *.jpg
 ```
 
-The output should have no GPS lines, no camera make or model, and an image size whose longer side is at most 2048.
+Each file should be a JPEG whose longer side is at most 2048, and the second command should list only file names: no GPS, no camera make or model, no date taken. Try HEIC, JPEG and PNG originals.
 
 ## Abuse limits
 
@@ -386,6 +394,8 @@ Raise `version` in `apps/mobile/package.json` for a new version, then push a tag
 git tag mobile-v1.0.0
 git push origin mobile-v1.0.0
 ```
+
+Before tagging, if anything in the photo pipeline changed since the last release (the picker's options, the upload copy in `apps/mobile/src/photos.ts`, or `expo-image-picker` or `expo-image-manipulator`), run the check in "Checking that no location leaves the phone" on a fresh upload.
 
 The workflow fails before building if the tag's version isn't the app's or if a check fails. EAS then builds, increments the build number and submits; the build appears in TestFlight once Apple has processed it. Write the "What to Test" note in App Store Connect, under TestFlight, on the build. EAS sends that note only on its Enterprise plan.
 
