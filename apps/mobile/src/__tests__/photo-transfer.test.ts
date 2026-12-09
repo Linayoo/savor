@@ -31,6 +31,41 @@ describe("photoTransfer", () => {
     expect(saveAsync).toHaveBeenCalledWith({ compress: 0.8, format: "jpeg" });
   });
 
+  // The phone keeps originals with their EXIF and GPS (spec 011); only this
+  // copy leaves it. Jest can't run iOS's encoder, so the proof that the copy
+  // has no EXIF is the real-object check in spec 006.
+  it.each([
+    "1796849259765-gps-photo.heic",
+    "1796849259758-gps-photo.jpeg",
+    "1796849259761-screenshot.png",
+    "1796849259770-raw.dng",
+  ])(
+    "makes a new JPEG encode of %s, never passing on the original file",
+    async (fileName) => {
+      const saveAsync = jest.fn(async () => ({
+        uri: "file:///cache/ImageManipulator/encoded.jpg",
+        width: 2048,
+        height: 1536,
+      }));
+      manipulate.mockReturnValue({
+        renderAsync: async () => ({ width: 2048, height: 1536, saveAsync }),
+      });
+
+      const uri = await photoTransfer.uploadCopy(fileName);
+
+      expect(uri).toBe("file:///cache/ImageManipulator/encoded.jpg");
+      expect(manipulate).toHaveBeenLastCalledWith(
+        expect.stringMatching(new RegExp(`photos/${fileName}$`)),
+        { maxWidth: 2048, maxHeight: 2048 },
+      );
+      // Only these options: nothing asks the encoder to keep metadata
+      expect(saveAsync).toHaveBeenCalledWith({
+        compress: 0.8,
+        format: "jpeg",
+      });
+    },
+  );
+
   describe("upload", () => {
     const form = {
       url: "https://savor-photos.s3.eu-central-1.amazonaws.com/",
