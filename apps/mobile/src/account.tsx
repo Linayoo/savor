@@ -271,6 +271,13 @@ export function useAccountDeleted(): AccountDeletedWhere | null {
   return account?.status === "signedOut" ? (account.deleted ?? null) : null;
 }
 
+// For the Moments header (spec 005): the signed-in email, or null while
+// signed out or still loading
+export function useSignedInEmail(): string | null {
+  const account = useContext(AccountContext)?.account;
+  return account?.status === "signedIn" ? account.session.email : null;
+}
+
 export function useAccount() {
   const ctx = useContext(AccountContext);
   if (!ctx) throw new Error("useAccount must be used inside AccountProvider");

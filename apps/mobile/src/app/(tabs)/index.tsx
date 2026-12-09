@@ -22,7 +22,7 @@ import {
   View,
 } from "react-native";
 import { MAX_PHOTOS_PER_MOMENT } from "@savor/shared";
-import { useAccountDeleted } from "@/account";
+import { useAccountDeleted, useSignedInEmail } from "@/account";
 import { KindChips } from "@/components/kind-chips";
 import { kindIcon, momentLine, type MomentKind } from "@/kinds";
 import { normalizeMomentText } from "@/moment-text";
@@ -66,6 +66,7 @@ export default function Index() {
   const timelineRef = useRef<FlatList<Moment>>(null);
   const sync = useSync();
   const deleted = useAccountDeleted();
+  const email = useSignedInEmail();
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
@@ -254,9 +255,24 @@ export default function Index() {
             onPress={() => router.push("/account")}
             style={styles.accountButton}
             accessibilityRole="button"
-            accessibilityLabel="Account"
+            accessibilityLabel={
+              email ? "Account, signed in" : "Account, signed out"
+            }
           >
-            <Ionicons name="person-circle-outline" size={26} color="#6B6158" />
+            {/* Signed in, the email's first letter (spec 005) */}
+            {email ? (
+              <View testID="account-initial" style={styles.initial}>
+                <Text style={styles.initialText}>
+                  {Array.from(email)[0].toLowerCase()}
+                </Text>
+              </View>
+            ) : (
+              <Ionicons
+                name="person-circle-outline"
+                size={26}
+                color="#6B6158"
+              />
+            )}
           </Pressable>
         </View>
         <Text style={styles.tagline}>Notice what makes you feel alive.</Text>
@@ -469,6 +485,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginRight: -10,
+  },
+  initial: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#EFE3D2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  initialText: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 13,
+    lineHeight: 16,
+    color: "#8A5A3C",
   },
   tagline: {
     fontFamily: fonts.serifItalic,
