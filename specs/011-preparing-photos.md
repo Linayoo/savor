@@ -1,6 +1,6 @@
 # 011: Preparing photos
 
-Status: in progress
+Status: done
 
 ## Problem
 
@@ -43,15 +43,15 @@ None.
 
 ## Acceptance criteria
 
-- [ ] Given I open the library picker or the camera, then the card shows "Preparing photos…" until the picker returns, and nothing if I cancel.
-- [ ] Given the picker returned photos, then each shows as a placeholder tile until its thumbnail has loaded.
-- [ ] Given a photo still preparing, then Keep (or Save) and the photo button are disabled.
-- [ ] Given a photo that can't be loaded, then its tile says "Couldn't load this photo" and a tap removes it; Keep keeps the moment without it.
-- [ ] Given the picker fails, then "Couldn't add the photos. Try again." shows under the card.
-- [ ] The library picker is asked for the original files (`quality: 1`).
-- [ ] The upload copy is always a new JPEG encode from the original, whatever its format, never the original file. Verified by a photo-transfer test; the proof that no EXIF leaves the phone is the real-object check in spec 006.
-- [ ] Manual check on a simulator: HEIC, a PNG screenshot, a DNG and a JPEG with GPS each show in the card and the timeline, and each upload copy is a JPEG with no EXIF.
-- [ ] Manual check on a simulator: picking 10 large photos shows the preparing tile, then the placeholders filling in, with Keep disabled until they're ready.
+- [x] Given I open the library picker or the camera, then the card shows "Preparing photos…" until the picker returns, and nothing if I cancel. Verified: moments-screen tests (library and camera, cancel); manual check on the iPhone SE simulator, 2026-12-09.
+- [x] Given the picker returned photos, then each shows as a placeholder tile until its thumbnail has loaded. Verified: moments-screen test; manual check with 10 large photos, 2026-12-09.
+- [x] Given a photo still preparing, then Keep (or Save) and the photo button are disabled. Verified: moments-screen tests; manual check, 2026-12-09.
+- [x] Given a photo that can't be loaded, then its tile says "Couldn't load this photo" and a tap removes it; Keep keeps the moment without it. Verified: moments-screen tests (the tile, removing it, keeping without it, nothing to keep). Not triggered by hand: the simulator had no photo it couldn't load.
+- [x] Given the picker fails, then "Couldn't add the photos. Try again." shows under the card. Verified: moments-screen test; manual check with the camera on the simulator, which has none, 2026-12-09.
+- [x] The library picker is asked for the original files (`quality: 1`). Verified: moments-screen test.
+- [x] The upload copy is always a new JPEG encode from the original, whatever its format, never the original file. Verified by a photo-transfer test; the proof that no EXIF leaves the phone is the real-object check in spec 006. Spec 006 records the real-object check of 2026-12-09.
+- [x] Manual check on a simulator: HEIC, a PNG screenshot, a DNG and a JPEG with GPS each show in the card and the timeline, and each upload copy is a JPEG with no EXIF. Verified: 2026-12-09, HEIC, the PNG screenshot, the LG DNG and the JPEG with GPS showed in the card, the timeline and the viewer; exiftool on their uploaded copies found JPEGs bounded to 2048 with no GPS, make, model or date taken.
+- [x] Manual check on a simulator: picking 10 large photos shows the preparing tile, then the placeholders filling in, with Keep disabled until they're ready. Verified: 2026-12-09.
 
 ## Out of scope
 

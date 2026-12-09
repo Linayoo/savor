@@ -1,6 +1,6 @@
 # 012: Send feedback
 
-Status: in progress
+Status: done
 
 ## Problem
 
@@ -30,11 +30,11 @@ None.
 
 ## Acceptance criteria
 
-- [ ] Given I'm signed in or signed out, the Account screen shows "Send feedback".
-- [ ] Given I tap it, then a mail draft opens to the contact address, with the subject "Savor feedback" and a body of two empty lines, the app version and the iOS version, and nothing else.
-- [ ] Given no mail app can open the draft, then the address shows as selectable text, and nothing else happens.
-- [ ] Nothing is sent without the person sending it from their mail app: the app only opens a `mailto:` link.
-- [ ] Manual check: on a simulator (no Mail app), the address shows; on an iPhone, the draft opens in Mail.
+- [x] Given I'm signed in or signed out, the Account screen shows "Send feedback". Verified: send-feedback tests.
+- [x] Given I tap it, then a mail draft opens to the contact address, with the subject "Savor feedback" and a body of two empty lines, the app version and the iOS version, and nothing else. Verified: send-feedback test on the exact URL; manual check on an iPhone, 2026-12-09.
+- [x] Given no mail app can open the draft, then the address shows as selectable text, and nothing else happens. Verified: send-feedback test. Not checked by hand: the manual check was on an iPhone, which has Mail.
+- [x] Nothing is sent without the person sending it from their mail app: the app only opens a `mailto:` link. Verified: the screen only calls `Linking.openURL` with the `mailto:` URL (send-feedback tests); nothing else is called.
+- [x] Manual check: on a simulator (no Mail app), the address shows; on an iPhone, the draft opens in Mail. Verified on an iPhone on 2026-12-09: the draft opened in Mail. The simulator half is covered by the send-feedback test above, not checked by hand.
 
 ## Out of scope
 
