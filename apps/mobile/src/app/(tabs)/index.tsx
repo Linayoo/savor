@@ -30,8 +30,13 @@ import { photoUri, useMoments, type Moment } from "../../moments";
 import { useSync } from "../../sync-provider";
 
 // A photo waiting in the card. Library photos carry the picker's asset id,
-// so picking one again doesn't add it twice; camera photos have none.
-type DraftPhoto = { uri: string; assetId: string | null };
+// so picking one again doesn't add it twice; camera photos have none. It's
+// preparing until its thumbnail has loaded, or failed if it can't (spec 011).
+type DraftPhoto = {
+  uri: string;
+  assetId: string | null;
+  state: "preparing" | "ready" | "failed";
+};
 
 // The iOS bar above the keyboard with a single Done
 const doneBarId = "moment-done-bar";
@@ -46,6 +51,9 @@ export default function Index() {
   const { moments, addMoment, updateMoment, deleteMoment } = useMoments();
   const [draft, setDraft] = useState("");
   const [draftPhotos, setDraftPhotos] = useState<DraftPhoto[]>([]);
+  // The picker or the camera is open, or still preparing what was picked
+  const [picking, setPicking] = useState(false);
+  const [pickFailed, setPickFailed] = useState(false);
   const [draftKind, setDraftKind] = useState<MomentKind | undefined>();
   const [editingId, setEditingId] = useState<string | null>(null);
   const inputRef = useRef<TextInputInstance>(null);
@@ -71,32 +79,58 @@ export default function Index() {
       const inDraft = new Set(prev.map((p) => p.assetId).filter(Boolean));
       const added = assets
         .filter((a) => !a.assetId || !inDraft.has(a.assetId))
-        .map((a) => ({ uri: a.uri, assetId: a.assetId ?? null }));
+        .map((a) => ({
+          uri: a.uri,
+          assetId: a.assetId ?? null,
+          state: "preparing" as const,
+        }));
       // The server keeps at most this many per moment (spec 009)
       return [...prev, ...added].slice(0, MAX_PHOTOS_PER_MOMENT);
     });
 
+  const setPhotoState = (uri: string, state: DraftPhoto["state"]) =>
+    setDraftPhotos((prev) =>
+      prev.map((p) =>
+        p.uri === uri && p.state === "preparing" ? { ...p, state } : p,
+      ),
+    );
+
   const roomLeft = MAX_PHOTOS_PER_MOMENT - draftPhotos.length;
+  const preparing = picking || draftPhotos.some((p) => p.state === "preparing");
+
+  const pick = async (launch: () => Promise<ImagePicker.ImagePickerResult>) => {
+    setPickFailed(false);
+    setPicking(true);
+    try {
+      const result = await launch();
+      if (!result.canceled) addPhotos(result.assets);
+    } catch {
+      setPickFailed(true);
+    } finally {
+      setPicking(false);
+    }
+  };
 
   const takePhoto = async () => {
     const { granted } = await ImagePicker.requestCameraPermissionsAsync();
     if (!granted) return;
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ["images"],
-      quality: 0.8,
-    });
-    if (!result.canceled) addPhotos(result.assets);
+    // No original file: the camera encodes its photo
+    await pick(() =>
+      ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 }),
+    );
   };
 
-  const choosePhotos = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"],
-      allowsMultipleSelection: true,
-      selectionLimit: roomLeft,
-      quality: 0.8,
-    });
-    if (!result.canceled) addPhotos(result.assets);
-  };
+  // The originals, as they are: re-encoding each one first took most of the
+  // wait after picking (spec 011)
+  const choosePhotos = () =>
+    pick(() =>
+      ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsMultipleSelection: true,
+        selectionLimit: roomLeft,
+        quality: 1,
+      }),
+    );
 
   const openPhotoOptions = () => {
     if (Platform.OS === "ios") {
@@ -147,15 +181,18 @@ export default function Index() {
       return;
     }
 
-    if (!text && draftPhotos.length === 0) return;
+    // Photos that couldn't load are left out (spec 011)
+    const photos = draftPhotos.filter((p) => p.state === "ready");
+    if (!text && photos.length === 0) return;
     try {
       addMoment(
         text,
-        draftPhotos.map((p) => p.uri),
+        photos.map((p) => p.uri),
         draftKind,
       );
       setDraft("");
       setDraftPhotos([]);
+      setPickFailed(false);
       setDraftKind(undefined);
       nextField();
       // The new moment is first; show it without the keyboard over it
@@ -248,19 +285,45 @@ export default function Index() {
           style={styles.input}
         />
 
-        {draftPhotos.length > 0 && (
+        {(draftPhotos.length > 0 || picking) && (
           <ScrollView horizontal style={styles.thumbRow}>
-            {draftPhotos.map(({ uri }) => (
+            {draftPhotos.map(({ uri, state }) => (
               <Pressable
                 key={uri}
-                accessibilityLabel="Remove photo"
+                accessibilityLabel={
+                  state === "failed"
+                    ? "Photo couldn't load. Remove photo"
+                    : "Remove photo"
+                }
                 onPress={() =>
                   setDraftPhotos((p) => p.filter((d) => d.uri !== uri))
                 }
+                style={styles.tile}
               >
-                <Image source={{ uri }} style={styles.thumb} />
+                {state === "failed" ? (
+                  <Text style={styles.tileText}>
+                    Couldn&apos;t load this photo
+                  </Text>
+                ) : (
+                  <Image
+                    testID="draft-thumbnail"
+                    source={{ uri }}
+                    style={styles.thumb}
+                    onLoad={() => setPhotoState(uri, "ready")}
+                    onError={() => setPhotoState(uri, "failed")}
+                  />
+                )}
               </Pressable>
             ))}
+            {picking ? (
+              <View
+                accessible
+                accessibilityLabel="Preparing photos"
+                style={styles.tile}
+              >
+                <Text style={styles.tileText}>Preparing photos…</Text>
+              </View>
+            ) : null}
           </ScrollView>
         )}
 
@@ -280,18 +343,33 @@ export default function Index() {
           ) : (
             <Pressable
               onPress={openPhotoOptions}
-              disabled={roomLeft === 0}
-              style={[styles.iconButton, roomLeft === 0 && styles.disabled]}
+              disabled={roomLeft === 0 || preparing}
+              style={[
+                styles.iconButton,
+                (roomLeft === 0 || preparing) && styles.disabled,
+              ]}
               accessibilityLabel="Add photos"
             >
               <Ionicons name="camera-outline" size={22} color="#6B6158" />
             </Pressable>
           )}
-          <Pressable onPress={keep} style={styles.button}>
+          <Pressable
+            onPress={keep}
+            disabled={preparing}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: preparing }}
+            style={[styles.button, preparing && styles.disabled]}
+          >
             <Text style={styles.buttonText}>{editingId ? "Save" : "Keep"}</Text>
           </Pressable>
         </View>
       </Pressable>
+
+      {pickFailed ? (
+        <Text style={styles.pickFailed}>
+          Couldn&apos;t add the photos. Try again.
+        </Text>
+      ) : null}
 
       <FlatList
         ref={timelineRef}
@@ -425,7 +503,32 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   thumbRow: { marginTop: 12 },
-  thumb: { width: 64, height: 64, borderRadius: 8, marginRight: 6 },
+  // A draft photo, or its placeholder while it's preparing (spec 011)
+  tile: {
+    width: 64,
+    height: 64,
+    borderRadius: 8,
+    marginRight: 6,
+    overflow: "hidden",
+    justifyContent: "center",
+    backgroundColor: "#EFE3D2",
+  },
+  thumb: { width: 64, height: 64 },
+  tileText: {
+    fontFamily: fonts.body,
+    fontSize: 11,
+    lineHeight: 14,
+    color: "#6B6158",
+    textAlign: "center",
+    paddingHorizontal: 4,
+  },
+  pickFailed: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 14,
+    color: "#6B6158",
+    marginTop: -8,
+    marginBottom: 12,
+  },
   note: {
     fontFamily: fonts.serifItalic,
     fontSize: 14,

@@ -245,15 +245,24 @@ describe("Moments screen: adding photos", () => {
     height: 1,
   });
 
+  // Thumbnails load on the phone; here each one is told it has
+  const loadThumbnails = async () => {
+    for (const thumbnail of screen.queryAllByTestId("draft-thumbnail")) {
+      await act(() => fireEvent(thumbnail, "load"));
+    }
+  };
+
   async function chooseFromLibrary(
     user: ReturnType<typeof userEvent.setup>,
     assets: ReturnType<typeof asset>[],
+    { load = true } = {},
   ) {
     option = 2;
     jest
       .mocked(ImagePicker.launchImageLibraryAsync)
       .mockResolvedValueOnce({ canceled: false, assets });
     await user.press(screen.getByLabelText("Add photos"));
+    if (load) await loadThumbnails();
   }
 
   async function takePhoto(
@@ -265,9 +274,35 @@ describe("Moments screen: adding photos", () => {
       .mocked(ImagePicker.launchCameraAsync)
       .mockResolvedValueOnce({ canceled: false, assets: [asset(id, null)] });
     await user.press(screen.getByLabelText("Add photos"));
+    await loadThumbnails();
+  }
+
+  // The picker stays open until finish() is called with what it returns
+  function holdPicker(launch: "launchImageLibraryAsync" | "launchCameraAsync") {
+    option = launch === "launchCameraAsync" ? 1 : 2;
+    const held: {
+      finish: (result: ImagePicker.ImagePickerResult) => void;
+      fail: (error: Error) => void;
+    } = {
+      finish: () => {},
+      fail: () => {},
+    };
+    const launcher =
+      launch === "launchCameraAsync"
+        ? ImagePicker.launchCameraAsync
+        : ImagePicker.launchImageLibraryAsync;
+    jest.mocked(launcher).mockReturnValueOnce(
+      new Promise((resolve, reject) => {
+        held.finish = resolve;
+        held.fail = reject;
+      }),
+    );
+    return held;
   }
 
   const draftPhotos = () => screen.queryAllByLabelText("Remove photo");
+  const keepButton = () => screen.getByRole("button", { name: "Keep" });
+  const photoButton = () => screen.getByLabelText("Add photos");
 
   it("ignores library photos already in the draft", async () => {
     const user = await renderScreen();
@@ -334,6 +369,146 @@ describe("Moments screen: adding photos", () => {
     ).toBeOnTheScreen();
     await user.press(draftPhotos()[0]);
     expect(screen.getByLabelText("Add photos")).toBeEnabled();
+  });
+
+  it("asks the library picker for the original files, and the camera for a JPEG", async () => {
+    const user = await renderScreen();
+
+    await chooseFromLibrary(user, [asset("a")]);
+    await takePhoto(user, "b");
+
+    expect(
+      jest.mocked(ImagePicker.launchImageLibraryAsync).mock.lastCall?.[0],
+    ).toMatchObject({ quality: 1 });
+    expect(
+      jest.mocked(ImagePicker.launchCameraAsync).mock.lastCall?.[0],
+    ).toMatchObject({ quality: 0.8 });
+  });
+
+  it.each(["launchImageLibraryAsync", "launchCameraAsync"] as const)(
+    "shows one preparing tile while %s works, with Keep and the photo button disabled",
+    async (launch) => {
+      const user = await renderScreen();
+      await user.type(input(), "Ramen with Ana");
+      const picker = holdPicker(launch);
+
+      await user.press(photoButton());
+
+      expect(await screen.findByText("Preparing photos…")).toBeOnTheScreen();
+      expect(screen.getByLabelText("Preparing photos")).toBeOnTheScreen();
+      expect(keepButton()).toBeDisabled();
+      expect(photoButton()).toBeDisabled();
+
+      await act(async () =>
+        picker.finish({ canceled: false, assets: [asset("a")] }),
+      );
+
+      expect(screen.queryByText("Preparing photos…")).not.toBeOnTheScreen();
+      expect(draftPhotos()).toHaveLength(1);
+    },
+  );
+
+  it("removes the preparing tile when the picker is cancelled", async () => {
+    const user = await renderScreen();
+    const picker = holdPicker("launchImageLibraryAsync");
+    await user.press(photoButton());
+
+    await act(async () => picker.finish({ canceled: true, assets: null }));
+
+    expect(screen.queryByText("Preparing photos…")).not.toBeOnTheScreen();
+    expect(draftPhotos()).toEqual([]);
+    expect(keepButton()).toBeEnabled();
+    expect(photoButton()).toBeEnabled();
+  });
+
+  it("shows a placeholder for each photo until its thumbnail loads, and Keep waits for all", async () => {
+    const user = await renderScreen();
+
+    await chooseFromLibrary(user, [asset("a"), asset("b")], { load: false });
+
+    expect(draftPhotos()).toHaveLength(2);
+    expect(keepButton()).toBeDisabled();
+    expect(photoButton()).toBeDisabled();
+    const [first, second] = screen.getAllByTestId("draft-thumbnail");
+    await act(() => fireEvent(first, "load"));
+    expect(keepButton()).toBeDisabled();
+    await act(() => fireEvent(second, "load"));
+    expect(keepButton()).toBeEnabled();
+    expect(photoButton()).toBeEnabled();
+  });
+
+  it("says so on the tile of a photo that can't load, and keeps the moment without it", async () => {
+    const user = await renderScreen();
+    await chooseFromLibrary(user, [asset("a"), asset("b")], { load: false });
+    const [first, second] = screen.getAllByTestId("draft-thumbnail");
+
+    await act(() =>
+      fireEvent(first, "error", { nativeEvent: { error: "unsupported" } }),
+    );
+    await act(() => fireEvent(second, "load"));
+
+    expect(screen.getByText("Couldn't load this photo")).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText("Photo couldn't load. Remove photo"),
+    ).toBeOnTheScreen();
+    expect(keepButton()).toBeEnabled();
+    await user.press(keepButton());
+    expect(listMoments(db)[0].photos!.map((p) => p.fileName)).toEqual([
+      "b.jpg",
+    ]);
+  });
+
+  it("removes a photo that couldn't load with a tap", async () => {
+    const user = await renderScreen();
+    await chooseFromLibrary(user, [asset("a")], { load: false });
+    await act(() =>
+      fireEvent(screen.getByTestId("draft-thumbnail"), "error", {
+        nativeEvent: { error: "unsupported" },
+      }),
+    );
+
+    await user.press(
+      screen.getByLabelText("Photo couldn't load. Remove photo"),
+    );
+
+    expect(
+      screen.queryByText("Couldn't load this photo"),
+    ).not.toBeOnTheScreen();
+  });
+
+  it("has nothing to keep when the only photo couldn't load and there's no text", async () => {
+    const user = await renderScreen();
+    await chooseFromLibrary(user, [asset("a")], { load: false });
+    await act(() =>
+      fireEvent(screen.getByTestId("draft-thumbnail"), "error", {
+        nativeEvent: { error: "unsupported" },
+      }),
+    );
+
+    await user.press(keepButton());
+
+    expect(listMoments(db)).toEqual([]);
+    expect(dismissKeyboard).not.toHaveBeenCalled();
+  });
+
+  it("says so under the card when the picker fails, until the next pick", async () => {
+    const user = await renderScreen();
+    const picker = holdPicker("launchImageLibraryAsync");
+    await user.press(photoButton());
+
+    await act(async () => picker.fail(new Error("Couldn't read the photo")));
+
+    expect(
+      screen.getByText("Couldn't add the photos. Try again."),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText("Preparing photos…")).not.toBeOnTheScreen();
+    expect(photoButton()).toBeEnabled();
+
+    await chooseFromLibrary(user, [asset("a")]);
+
+    expect(
+      screen.queryByText("Couldn't add the photos. Try again."),
+    ).not.toBeOnTheScreen();
   });
 
   it("adds library photos without an asset id, and every camera photo", async () => {
