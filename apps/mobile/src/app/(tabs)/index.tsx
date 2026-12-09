@@ -263,7 +263,7 @@ export default function Index() {
             {email ? (
               <View testID="account-initial" style={styles.initial}>
                 <Text style={styles.initialText}>
-                  {Array.from(email)[0].toLowerCase()}
+                  {Array.from(email)[0].toUpperCase()}
                 </Text>
               </View>
             ) : (

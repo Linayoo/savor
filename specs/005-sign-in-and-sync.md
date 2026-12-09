@@ -16,7 +16,7 @@ The sync API runs on AWS behind Cognito (spec 004), and the phone keeps moments 
 
 ### Account
 
-1. A small account button in the Moments header opens the Account screen. Signed out, or while the account loads, it's the outline person icon. Signed in, it's the email's first letter, in lower case, in a 26 pt circle of `#EFE3D2` with the letter in `#8A5A3C`, like the kind icons in the timeline; no profile photo. VoiceOver reads "Account, signed in" or "Account, signed out" (added 2026-12-09, so the header shows whether the phone is signed in).
+1. A small account button in the Moments header opens the Account screen. Signed out, or while the account loads, it's the outline person icon. Signed in, it's the email's first letter, in upper case, in a 26 pt circle of `#EFE3D2` with the letter in `#8A5A3C`, like the kind icons in the timeline; no profile photo. VoiceOver reads "Account, signed in" or "Account, signed out" (added 2026-12-09, so the header shows whether the phone is signed in).
 2. Signed out, the Account screen offers "Sign in" and "Create account".
 3. Create account: email and password (rules shown before typing: at least 12 characters, upper and lower case, a number), then a 6-digit code sent by email, then the person is signed in.
 4. Sign in: email and password. "Forgot password" sends a code by email and lets the person set a new password.
@@ -143,7 +143,7 @@ Manual (the development build on two iOS simulators as the two devices, no Apple
 - [x] Keep, edit and delete on each simulator and see the changes arrive on the other. Verified: manual run on two simulators.
 - [x] Take the Mac offline (the simulators share its connection), keep a moment on simulator 1, go back online, and see it arrive on simulator 2 without any action. Verified: manual run on two simulators.
 - [x] The Account screen shows the sync line, and nothing in the timeline nags or counts. Verified: manual run on two simulators.
-- [ ] Given I'm signed in, the account button shows my email's first letter in a circle; signed out, the outline icon; it changes on sign-in and sign-out, and VoiceOver says which. Verified: account-button tests.
+- [x] Given I'm signed in, the account button shows my email's first letter in a circle; signed out, the outline icon; it changes on sign-in and sign-out, and VoiceOver says which. Verified: account-button tests; manual check on the iPhone SE simulator, 2026-12-09, after which the letter became upper case.
 
 ## Out of scope
 

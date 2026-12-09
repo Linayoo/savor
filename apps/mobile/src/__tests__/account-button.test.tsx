@@ -55,14 +55,14 @@ describe("Account button", () => {
     expect(
       await screen.findByLabelText("Account, signed in"),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId("account-initial")).toHaveTextContent("a");
+    expect(screen.getByTestId("account-initial")).toHaveTextContent("A");
     expect(
       screen.queryByTestId("icon-person-circle-outline"),
     ).not.toBeOnTheScreen();
   });
 
   it.each([
-    ["Ben@Example.com", "b"],
+    ["ben@example.com", "B"],
     ["2026.ana@example.com", "2"],
   ])("shows %s as %s", async (email, letter) => {
     await renderTimeline({ userId: "sub-x", email });
