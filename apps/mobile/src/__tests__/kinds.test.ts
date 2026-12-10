@@ -1,7 +1,9 @@
 import {
   KIND_LIST,
   KINDS,
+  kindFilterOf,
   kindIcon,
+  matchesKind,
   momentLine,
   type MomentKind,
 } from "../kinds";
@@ -58,5 +60,26 @@ describe("momentLine", () => {
     expect(momentLine({ kind: "dance" as MomentKind, createdAt })).toBe(
       "Thu 1 Oct",
     );
+  });
+});
+
+describe("matchesKind (spec 013)", () => {
+  it("matches a moment of the kind, and only that kind", () => {
+    expect(matchesKind({ kind: "nature" }, "nature")).toBe(true);
+    expect(matchesKind({ kind: "meal" }, "nature")).toBe(false);
+    expect(matchesKind({}, "nature")).toBe(false);
+  });
+
+  it("matches moments without a kind to the sparkle", () => {
+    expect(matchesKind({}, "none")).toBe(true);
+    expect(matchesKind({ kind: "film" }, "none")).toBe(false);
+  });
+
+  it("filters a kind this version doesn't know with the sparkle, as it shows it", () => {
+    const fromNewerVersion = { kind: "music" as MomentKind };
+
+    expect(kindIcon(fromNewerVersion)).toBe("sparkles-outline");
+    expect(kindFilterOf(fromNewerVersion)).toBe("none");
+    expect(matchesKind(fromNewerVersion, "none")).toBe(true);
   });
 });

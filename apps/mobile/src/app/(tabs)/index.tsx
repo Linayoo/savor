@@ -24,7 +24,17 @@ import {
 import { MAX_PHOTOS_PER_MOMENT } from "@savor/shared";
 import { useAccountDeleted, useSignedInEmail } from "@/account";
 import { KindChips } from "@/components/kind-chips";
-import { kindIcon, momentLine, type MomentKind } from "@/kinds";
+import {
+  kindFilterIcon,
+  kindFilterMoments,
+  kindFilterName,
+  kindFilterOf,
+  kindIcon,
+  matchesKind,
+  momentLine,
+  type KindFilter,
+  type MomentKind,
+} from "@/kinds";
 import { normalizeMomentText } from "@/moment-text";
 import { photoUri, useMoments, type Moment } from "../../moments";
 import { useSync } from "../../sync-provider";
@@ -68,6 +78,18 @@ export default function Index() {
   const deleted = useAccountDeleted();
   const email = useSignedInEmail();
   const [refreshing, setRefreshing] = useState(false);
+  // One kind at a time, in this screen only: gone on restart (spec 013)
+  const [kindFilter, setKindFilter] = useState<KindFilter | null>(null);
+  const shown = kindFilter
+    ? moments.filter((m) => matchesKind(m, kindFilter))
+    : moments;
+  // Nothing left of the kind, after an edit, a delete or a sync: show all
+  if (kindFilter && shown.length === 0) setKindFilter(null);
+
+  const filterBy = (filter: KindFilter | null) => {
+    setKindFilter(filter);
+    timelineRef.current?.scrollToOffset({ offset: 0, animated: false });
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -196,6 +218,10 @@ export default function Index() {
       setPickFailed(false);
       setDraftKind(undefined);
       nextField();
+      // The moment just kept is always shown (spec 013)
+      if (kindFilter && kindFilterOf({ kind: draftKind }) !== kindFilter) {
+        setKindFilter(null);
+      }
       // The new moment is first; show it without the keyboard over it
       Keyboard.dismiss();
       timelineRef.current?.scrollToOffset({ offset: 0, animated: true });
@@ -387,9 +413,27 @@ export default function Index() {
         </Text>
       ) : null}
 
+      {kindFilter ? (
+        <Pressable
+          testID="kind-filter-line"
+          onPress={() => filterBy(null)}
+          accessibilityRole="button"
+          accessibilityLabel={`Showing ${kindFilterMoments(kindFilter)}. Show all`}
+          style={styles.filterLine}
+        >
+          <Ionicons
+            name={kindFilterIcon(kindFilter)}
+            size={16}
+            color="#8A5A3C"
+          />
+          <Text style={styles.filterName}>{kindFilterName(kindFilter)}</Text>
+          <Text style={styles.showAll}>Show all</Text>
+        </Pressable>
+      ) : null}
+
       <FlatList
         ref={timelineRef}
-        data={moments}
+        data={shown}
         keyExtractor={(m) => m.id}
         testID="timeline"
         style={styles.timeline}
@@ -405,12 +449,25 @@ export default function Index() {
         }
         renderItem={({ item }) => (
           <Pressable
+            testID={`moment-${item.id}`}
             style={styles.moment}
             onLongPress={() => openMomentMenu(item)}
           >
-            <View style={styles.kindIcon}>
+            <Pressable
+              testID="kind-circle"
+              onPress={() => filterBy(kindFilter ? null : kindFilterOf(item))}
+              onLongPress={() => openMomentMenu(item)}
+              hitSlop={2}
+              accessibilityRole="button"
+              accessibilityLabel={
+                kindFilter
+                  ? "Show all moments"
+                  : `Show only ${kindFilterMoments(kindFilterOf(item))}`
+              }
+              style={styles.kindIcon}
+            >
               <Ionicons name={kindIcon(item)} size={20} color="#8A5A3C" />
-            </View>
+            </Pressable>
             <View style={styles.momentBody}>
               <Text style={styles.date}>{momentLine(item)}</Text>
               {item.text ? <Text style={styles.text}>{item.text}</Text> : null}
@@ -615,6 +672,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   momentBody: { flex: 1 },
+  filterLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    marginTop: -12,
+  },
+  filterName: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 15,
+    color: "#6B6158",
+  },
+  showAll: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 15,
+    color: "#A5532F",
+    marginLeft: "auto",
+  },
   date: {
     fontFamily: fonts.body,
     fontSize: 13,

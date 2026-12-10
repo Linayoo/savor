@@ -45,3 +45,31 @@ export function momentLine(moment: HasKind & { createdAt: number }): string {
   const kind = kindOf(moment);
   return kind ? `${kind.label} · ${date}` : date;
 }
+
+// One kind, or the moments without one (spec 013)
+export type KindFilter = MomentKind | "none";
+
+// What a moment filters as: a kind this version doesn't know shows the
+// sparkle, so it filters with the moments without a kind
+export function kindFilterOf(moment: HasKind): KindFilter {
+  return isMomentKind(moment.kind) ? moment.kind : "none";
+}
+
+export const matchesKind = (moment: HasKind, filter: KindFilter) =>
+  kindFilterOf(moment) === filter;
+
+export function kindFilterIcon(filter: KindFilter): IconName {
+  return filter === "none" ? NO_KIND_ICON : KINDS[filter].icon;
+}
+
+// "Nature moments", "moments without a kind"
+export function kindFilterMoments(filter: KindFilter): string {
+  return filter === "none"
+    ? "moments without a kind"
+    : `${KINDS[filter].label} moments`;
+}
+
+// The name on the filter line: "Nature", "Without a kind"
+export function kindFilterName(filter: KindFilter): string {
+  return filter === "none" ? "Without a kind" : KINDS[filter].label;
+}
