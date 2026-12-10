@@ -2,10 +2,12 @@
 
 A private iPhone journal for keeping small moments and looking back at them, with a monthly letter written from your own words by AI.
 
+<a href="https://apps.apple.com/app/id6832479165"><img src="docs/images/download-on-the-app-store-black.svg" alt="Download on the App Store" height="48"></a>
+
 <p>
-  <img src="docs/images/IMG_1352.jpeg" alt="Moments: keeping a moment with a kind and a photo, and the timeline" width="200">
-  <img src="docs/images/IMG_1354.jpeg" alt="Gallery of kept photos" width="200">
-  <img src="docs/images/IMG_1356.jpeg" alt="The October 2026 letter" width="200">
+  <img src="docs/images/app-store-moments.jpg" alt="Moments: the card for keeping a moment, and the timeline" width="200">
+  <img src="docs/images/app-store-gallery.jpg" alt="Gallery of kept photos" width="200">
+  <img src="docs/images/app-store-letter.jpg" alt="The October 2026 letter" width="200">
   <img src="docs/images/walkthrough.gif" alt="Walkthrough: timeline, a photo, the gallery and the monthly letter" width="200">
 </p>
 
