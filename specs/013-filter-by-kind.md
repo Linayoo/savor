@@ -1,6 +1,6 @@
 # 013: Filter by kind
 
-Status: in progress
+Status: done
 
 ## Problem
 
@@ -51,39 +51,39 @@ As moments add up, the timeline and the gallery become one long list. People who
 
 Timeline
 
-- [ ] Given moments of several kinds, when I tap a Nature moment's kind circle, then only Nature moments show, with the line "Nature" and "Show all", and no number.
-- [ ] Given the sparkle on a moment without a kind, when I tap it, then only moments without a kind show.
-- [ ] Given a filtered timeline, when I tap "Show all" or the same kind circle, then all moments show again.
-- [ ] Given a Nature filter, when I keep a Nature moment, then it appears at the top of the filtered list.
-- [ ] Given a Nature filter, when I keep a moment of another kind or none, then the filter clears and the new moment is at the top.
-- [ ] Given a filtered timeline, when I edit a moment's kind away or delete the last one of that kind, then it leaves the list, and an empty list clears the filter.
-- [ ] Given a filter, when a matching moment arrives by sync, then it appears in the list.
-- [ ] Given a moment, when I long-press its kind circle, then its menu opens, as before.
+- [x] Given moments of several kinds, when I tap a Nature moment's kind circle, then only Nature moments show, with the line "Nature" and "Show all", and no number. Verified: kind-filter-timeline tests; manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Given the sparkle on a moment without a kind, when I tap it, then only moments without a kind show. Verified: kind-filter-timeline tests, including a kind this version doesn't know; manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Given a filtered timeline, when I tap "Show all" or the same kind circle, then all moments show again. Verified: kind-filter-timeline tests; manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Given a Nature filter, when I keep a Nature moment, then it appears at the top of the filtered list. Verified: kind-filter-timeline tests; manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Given a Nature filter, when I keep a moment of another kind or none, then the filter clears and the new moment is at the top. Verified: kind-filter-timeline tests (another kind, no kind, card not preselected); manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Given a filtered timeline, when I edit a moment's kind away or delete the last one of that kind, then it leaves the list, and an empty list clears the filter. Verified: kind-filter-timeline tests (edited away with others left, last one edited away, last one deleted); manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Given a filter, when a matching moment arrives by sync, then it appears in the list. Verified: kind-filter-timeline tests, with a matching and a non-matching moment from another device.
+- [x] Given a moment, when I long-press its kind circle, then its menu opens, as before. Verified: kind-filter-timeline tests; manual check on an iPhone SE and a large simulator, 2026-12-10.
 
 Gallery
 
-- [ ] The kind row shows only kinds with photos, the sparkle included, and is hidden with photos of fewer than two kinds.
-- [ ] Given a selected kind, when its photos disappear or the row hides, then the filter clears.
-- [ ] Tapping a kind shows only that kind's photos; tapping it again shows all.
-- [ ] The gallery and timeline filters don't affect each other.
+- [x] The kind row shows only kinds with photos, the sparkle included, and is hidden with photos of fewer than two kinds. Verified: kind-filter-gallery tests (the card's order, the sparkle last; hidden with one kind or no photos); manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Given a selected kind, when its photos disappear or the row hides, then the filter clears. Verified: kind-filter-gallery tests (photos deleted; the row hiding, then showing again with nothing selected).
+- [x] Tapping a kind shows only that kind's photos; tapping it again shows all. Verified: kind-filter-gallery tests; manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] The gallery and timeline filters don't affect each other. Verified: kind-filter-gallery tests, with both screens mounted; manual check on an iPhone SE and a large simulator, 2026-12-10.
 
 Both
 
-- [ ] The filter survives switching tabs and clears on restart.
-- [ ] VoiceOver reads the labels above.
+- [x] The filter survives switching tabs and clears on restart. Verified: kind-filter-timeline tests (kept while the screen stays mounted, as tabs do); manual check on an iPhone SE and a large simulator, 2026-12-10. Clearing on restart follows from the filter living only in screen state, never stored.
+- [x] VoiceOver reads the labels above. Verified: the timeline and gallery tests check each accessible name and the gallery's selected state. Not checked with VoiceOver by hand.
 
 Quality
 
-- [ ] Phone tests for each behavior above, on better-sqlite3 as usual.
-- [ ] Mutation check: removing the kind condition from the filter function, or the "clear when the kept moment doesn't match" rule, makes a test fail.
-- [ ] A timeline of 2,000 moments filters without a visible delay on the iPhone SE simulator.
-- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` pass, and the iOS export passes.
+- [x] Phone tests for each behavior above, on better-sqlite3 as usual. Verified: kinds, kind-filter-timeline and kind-filter-gallery tests.
+- [x] Mutation check: removing the kind condition from the filter function, or the "clear when the kept moment doesn't match" rule, makes a test fail. Verified: making `matchesKind` always true failed 10 tests; removing the rule that clears the filter after keeping a moment of another kind failed 2.
+- [x] A timeline of 2,000 moments filters without a visible delay on the iPhone SE simulator. Verified on 2026-12-10 on a temporary, signed-out iPhone SE (3rd generation) simulator with 2,000 seeded moments and 2,446 photo rows, its database backed up and restored afterwards (same SHA-256), then deleted. From the filter changing to the next frame, in the development build served by Metro: Nature (280 shown) 81 to 105 ms, the sparkle (248 shown) 85 ms, Show all (2,000) 74 to 89 ms. In the manual check the filter felt immediate, so rows aren't memoized.
+- [x] `pnpm typecheck`, `pnpm lint`, `pnpm format:check` and `pnpm test` pass, and the iOS export passes. Verified on 2026-12-10, with the iOS export.
 
 Manual (iPhone SE and a large simulator)
 
-- [ ] Filter, keep, edit, delete and clear in the timeline, as in the criteria.
-- [ ] Filter the gallery, open a photo, close it, and clear.
-- [ ] The filter line and the kind row look quiet next to the card and the title, on both sizes.
+- [x] Filter, keep, edit, delete and clear in the timeline, as in the criteria. Verified: manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] Filter the gallery, open a photo, close it, and clear. Verified: manual check on an iPhone SE and a large simulator, 2026-12-10.
+- [x] The filter line and the kind row look quiet next to the card and the title, on both sizes. Verified: manual check on an iPhone SE and a large simulator, 2026-12-10.
 
 ## Out of scope
 
