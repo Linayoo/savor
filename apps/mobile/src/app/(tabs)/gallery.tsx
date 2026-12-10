@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useState } from "react";
 import {
   FlatList,
   Image,
@@ -8,8 +9,25 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
+import { KindChips } from "@/components/kind-chips";
+import {
+  KIND_LIST,
+  kindFilterOf,
+  kindFilterMoments,
+  matchesKind,
+  type KindFilter,
+} from "@/kinds";
 import { fonts } from "@/theme";
 import { photoUri, useMoments } from "../../moments";
+
+// The card's order, then the sparkle
+const ROW_ORDER: readonly KindFilter[] = [...KIND_LIST, "none"];
+
+// "Nature photos", "Photos without a kind"
+const photosLabel = (kind: KindFilter) =>
+  kind === "none"
+    ? "Photos without a kind"
+    : kindFilterMoments(kind).replace("moments", "photos");
 
 const GAP = 4;
 const PADDING = 16;
@@ -18,9 +36,25 @@ export default function Gallery() {
   const { moments } = useMoments();
   const { width } = useWindowDimensions();
   const size = (width - PADDING * 2 - GAP * 2) / 3;
+  // Separate from the timeline's, and gone on restart (spec 013)
+  const [kindFilter, setKindFilter] = useState<KindFilter | null>(null);
 
   // Photos on their way from another device join once they're here
-  const photos = moments.flatMap((m) =>
+  const withPhotos = moments.filter((m) =>
+    (m.photos ?? []).some((p) => p.fileName !== null),
+  );
+  const present = new Set(withPhotos.map(kindFilterOf));
+  const rowKinds = ROW_ORDER.filter((kind) => present.has(kind));
+  const showRow = rowKinds.length >= 2;
+  // Never on without its highlighted circle
+  if (kindFilter && (!showRow || !present.has(kindFilter))) {
+    setKindFilter(null);
+  }
+
+  const shown = kindFilter
+    ? withPhotos.filter((m) => matchesKind(m, kindFilter))
+    : withPhotos;
+  const photos = shown.flatMap((m) =>
     (m.photos ?? []).flatMap(({ id, fileName }) =>
       fileName === null
         ? []
@@ -32,7 +66,18 @@ export default function Gallery() {
     <View style={styles.screen}>
       <Text style={styles.title}>Gallery</Text>
       <Text style={styles.tagline}>What you kept.</Text>
+      {showRow ? (
+        <View testID="gallery-kinds" style={styles.kinds}>
+          <KindChips
+            kinds={rowKinds}
+            selected={kindFilter ?? undefined}
+            onChange={(kind) => setKindFilter(kind ?? null)}
+            labelOf={photosLabel}
+          />
+        </View>
+      ) : null}
       <FlatList
+        testID="gallery-photos"
         data={photos}
         numColumns={3}
         keyExtractor={(p) => p.key}
@@ -83,6 +128,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     paddingHorizontal: 4,
   },
+  // The chips bring their own top margin, for the card
+  kinds: { marginTop: -24, marginBottom: 16, paddingHorizontal: 4 },
   empty: {
     fontFamily: fonts.serifItalic,
     fontSize: 15,

@@ -1,16 +1,31 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, View } from "react-native";
-import { KIND_LIST, KINDS, type MomentKind } from "@/kinds";
+import {
+  KIND_LIST,
+  kindFilterIcon,
+  kindFilterName,
+  type KindFilter,
+  type MomentKind,
+} from "@/kinds";
 
-type Props = {
-  selected?: MomentKind;
-  onChange: (kind: MomentKind | undefined) => void;
+// The card's kinds by default; the gallery passes the kinds it has photos
+// of, the sparkle included, with its own labels (spec 013)
+type Props<K extends KindFilter> = {
+  kinds?: readonly K[];
+  selected?: K;
+  onChange: (kind: K | undefined) => void;
+  labelOf?: (kind: K) => string;
 };
 
-export function KindChips({ selected, onChange }: Props) {
+export function KindChips<K extends KindFilter = MomentKind>({
+  kinds = KIND_LIST as readonly K[],
+  selected,
+  onChange,
+  labelOf = kindFilterName,
+}: Props<K>) {
   return (
     <View style={styles.row}>
-      {KIND_LIST.map((kind) => {
+      {kinds.map((kind) => {
         const isSelected = kind === selected;
         return (
           <Pressable
@@ -18,11 +33,11 @@ export function KindChips({ selected, onChange }: Props) {
             onPress={() => onChange(isSelected ? undefined : kind)}
             style={[styles.chip, isSelected && styles.chipSelected]}
             accessibilityRole="button"
-            accessibilityLabel={KINDS[kind].label}
+            accessibilityLabel={labelOf(kind)}
             accessibilityState={{ selected: isSelected }}
           >
             <Ionicons
-              name={KINDS[kind].icon}
+              name={kindFilterIcon(kind)}
               size={18}
               color={isSelected ? "#A5532F" : "#6B6158"}
             />
